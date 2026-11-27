@@ -134,6 +134,13 @@ $routes->group('keuangan', ['namespace' => 'Modules\Keuangan\Controllers', 'filt
     $routes->get('kasir/cetak/(:num)', 'Kasir::cetak/$1');
     $routes->get('kasir/batal/(:num)', 'Kasir::batal/$1');
     $routes->post('kasir/kirim-wa/(:num)', 'Kasir::kirimWa/$1');
+
+    // Konfirmasi Pembayaran Bank
+    $routes->get('konfirmasi-pembayaran', 'KonfirmasiPembayaran::index');
+    $routes->get('konfirmasi-pembayaran/verifikasi/(:num)', 'KonfirmasiPembayaran::verifikasi/$1');
+    $routes->post('konfirmasi-pembayaran/tolak/(:num)', 'KonfirmasiPembayaran::tolak/$1');
+    $routes->post('konfirmasi-pembayaran/store', 'KonfirmasiPembayaran::storeAdmin');
+    $routes->get('konfirmasi-pembayaran/delete/(:num)', 'KonfirmasiPembayaran::delete/$1');
     
     // Riwayat Transaksi
     $routes->get('riwayat-transaksi', 'RiwayatTransaksi::index');
@@ -195,6 +202,7 @@ $routes->group('wali-murid', ['namespace' => 'Modules\WaliMurid\Controllers', 'f
     $routes->get('dashboard', 'WaliMurid::dashboard');
     $routes->get('perkembangan', 'WaliMurid::perkembangan');
     $routes->get('keuangan', 'WaliMurid::keuangan');
+    $routes->post('konfirmasi-bayar', 'WaliMurid::submitKonfirmasi');
     $routes->post('bayar-xendit', 'WaliMurid::bayarXendit');
     $routes->get('pembayaran-sukses', 'WaliMurid::pembayaranSukses');
     $routes->get('pembayaran-batal', 'WaliMurid::pembayaranBatal');

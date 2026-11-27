@@ -12,6 +12,7 @@ use Modules\Akademik\Models\RombelSiswaModel;
 use Modules\MasterData\Models\TahunAjaranModel;
 use Modules\Keuangan\Models\TagihanModel;
 use Modules\Keuangan\Models\PembayaranModel;
+use Modules\Keuangan\Models\KonfirmasiPembayaranModel;
 
 class WaliMurid extends BaseController
 {
@@ -299,7 +300,11 @@ class WaliMurid extends BaseController
             ]);
         }
 
+        $konfirmasiModel = new KonfirmasiPembayaranModel();
         $anakList = $prep['anakList'];
+        $totalTagihanKeluarga = 0;
+        $allUnpaidTagihan = [];
+
         foreach ($anakList as &$anak) {
             // Tagihan belum lunas
             $anak['tagihan'] = $this->tagihanModel
@@ -310,26 +315,175 @@ class WaliMurid extends BaseController
                 ->orderBy('keu_tagihan.id', 'DESC')
                 ->findAll();
 
-            // Riwayat bayar lunas
+            // Riwayat bayar lunas (keu_pembayaran)
             $anak['riwayat_bayar'] = $this->pembayaranModel
                 ->where('siswa_id', $anak['siswa_id'])
                 ->orderBy('tanggal_bayar', 'DESC')
                 ->limit(10)
                 ->findAll();
 
+            // Riwayat Konfirmasi Transfer yang pernah diajukan
+            $anak['konfirmasi_list'] = $konfirmasiModel
+                ->select('keu_konfirmasi_pembayaran.*, COALESCE(keu_tagihan.judul_tagihan, keu_jenis_pembayaran.nama_pembayaran) as nama_pos')
+                ->join('keu_tagihan', 'keu_tagihan.id = keu_konfirmasi_pembayaran.tagihan_id', 'left')
+                ->join('keu_jenis_pembayaran', 'keu_jenis_pembayaran.id = keu_tagihan.jenis_pembayaran_id', 'left')
+                ->where('keu_konfirmasi_pembayaran.siswa_id', $anak['siswa_id'])
+                ->orderBy('keu_konfirmasi_pembayaran.id', 'DESC')
+                ->findAll();
+
             $sisa = 0;
             foreach ($anak['tagihan'] as $t) {
-                $sisa += ($t['nominal_tagihan'] - $t['nominal_dibayar']);
+                $sisaTagihan = ($t['nominal_tagihan'] - $t['nominal_dibayar']);
+                $sisa += $sisaTagihan;
+                $allUnpaidTagihan[] = [
+                    'id'         => $t['id'],
+                    'siswa_id'   => $anak['siswa_id'],
+                    'nama_siswa' => $anak['nama_lengkap'],
+                    'nama_pos'   => $t['nama_pos'],
+                    'sisa'       => $sisaTagihan,
+                    'label'      => $anak['nama_lengkap'] . ' - ' . $t['nama_pos'] . ' (Sisa: ' . rupiah($sisaTagihan) . ')'
+                ];
             }
             $anak['sisa_tagihan'] = $sisa;
+            $totalTagihanKeluarga += $sisa;
         }
 
+        $bankAccounts = [
+            [
+                'bank'        => 'BCA',
+                'nama_bank'   => 'Bank Central Asia (BCA)',
+                'tipe'        => 'Transfer Bank',
+                'nomor'       => '1681099081202601',
+                'atas_nama'   => 'Rumah Sahabat Keluarga',
+                'logo'        => base_url('img/bank/bca.svg'),
+                'bg_gradient' => 'from-blue-600 to-indigo-800',
+                'badge'       => 'Transfer Bank',
+                'badge_class' => 'bg-blue-400/20 text-blue-100 border border-blue-300/30'
+            ],
+            [
+                'bank'        => 'BRI',
+                'nama_bank'   => 'Bank Rakyat Indonesia (BRI)',
+                'tipe'        => 'BRIVA (Virtual Account)',
+                'nomor'       => '9991099081202601',
+                'atas_nama'   => 'BRIVA RSK Apps',
+                'logo'        => base_url('img/bank/bri.svg'),
+                'bg_gradient' => 'from-sky-700 to-blue-900',
+                'badge'       => 'Virtual Account (BRIVA)',
+                'badge_class' => 'bg-sky-400/20 text-sky-100 border border-sky-300/30'
+            ],
+            [
+                'bank'        => 'Mandiri',
+                'nama_bank'   => 'Bank Mandiri',
+                'tipe'        => 'Transfer Bank',
+                'nomor'       => '8888699081202601',
+                'atas_nama'   => 'Rumah Sahabat Keluarga',
+                'logo'        => base_url('img/bank/mandiri.svg'),
+                'bg_gradient' => 'from-amber-600 to-blue-950',
+                'badge'       => 'Transfer Bank',
+                'badge_class' => 'bg-amber-400/20 text-amber-100 border border-amber-300/30'
+            ]
+        ];
+
         $data = array_merge($prep, [
-            'title'    => 'Informasi Keuangan & Tagihan Sekolah',
-            'anakList' => $anakList,
+            'title'                => 'Informasi Keuangan & Tagihan Sekolah',
+            'anakList'             => $anakList,
+            'totalTagihanKeluarga' => $totalTagihanKeluarga,
+            'allUnpaidTagihan'     => $allUnpaidTagihan,
+            'bankAccounts'         => $bankAccounts,
         ]);
 
         return view('Modules\WaliMurid\Views\keuangan', $data);
+    }
+
+    /**
+     * Submit Konfirmasi Pembayaran oleh Wali Murid
+     */
+    public function submitKonfirmasi()
+    {
+        $prep = $this->getPreparedData();
+        if (!$prep) {
+            return redirect()->to('wali-murid/dashboard');
+        }
+
+        $rules = [
+            'siswa_id'         => 'required|numeric',
+            'bank_tujuan'      => 'required|in_list[BCA,BRI,Mandiri]',
+            'nominal'          => 'required',
+            'tanggal_transfer' => 'required|valid_date',
+            'nama_pengirim'    => 'required|min_length[3]',
+            'bukti_transfer'   => 'uploaded[bukti_transfer]|is_image[bukti_transfer]|max_size[bukti_transfer,5120]',
+        ];
+
+        if (!$this->validate($rules)) {
+            $errorMsg = $this->validator->getErrors();
+            $firstError = reset($errorMsg);
+            return redirect()->back()->withInput()->with('error', $firstError ?: 'Data konfirmasi pembayaran tidak valid.');
+        }
+
+        $siswaId = (int)$this->request->getPost('siswa_id');
+        $allowedSiswaIds = array_column($prep['anakList'], 'siswa_id');
+        if (!in_array($siswaId, array_map('intval', $allowedSiswaIds), true)) {
+            return redirect()->back()->with('error', 'Anda tidak memiliki hak untuk mengonfirmasi pembayaran siswa ini.');
+        }
+
+        $bankTujuan = $this->request->getPost('bank_tujuan');
+        $tagihanId  = $this->request->getPost('tagihan_id') ? (int)$this->request->getPost('tagihan_id') : null;
+        $rawNominal = preg_replace('/[^0-9]/', '', (string)$this->request->getPost('nominal'));
+        $nominal    = (float)$rawNominal;
+
+        if ($nominal <= 0) {
+            return redirect()->back()->withInput()->with('error', 'Nominal transfer harus lebih dari 0.');
+        }
+
+        // Mapping nomor dan nama rekening tujuan resmi
+        $rekMap = [
+            'BCA' => [
+                'nomor' => '1681099081202601',
+                'nama'  => 'Rumah Sahabat Keluarga'
+            ],
+            'BRI' => [
+                'nomor' => '9991099081202601',
+                'nama'  => 'BRIVA RSK Apps'
+            ],
+            'Mandiri' => [
+                'nomor' => '8888699081202601',
+                'nama'  => 'Rumah Sahabat Keluarga'
+            ]
+        ];
+
+        $buktiFile = $this->request->getFile('bukti_transfer');
+        $buktiName = null;
+        if ($buktiFile && $buktiFile->isValid() && !$buktiFile->hasMoved()) {
+            $buktiName = $buktiFile->getRandomName();
+            $targetDir = FCPATH . 'uploads/bukti_transfer';
+            if (!is_dir($targetDir)) {
+                mkdir($targetDir, 0755, true);
+            }
+            $buktiFile->move($targetDir, $buktiName);
+        }
+
+        // Kode konfirmasi unik
+        $kodeKonfirmasi = 'KNF-' . date('ymd') . '-' . strtoupper(substr(uniqid(), -4));
+
+        $konfirmasiModel = new KonfirmasiPembayaranModel();
+        $konfirmasiModel->insert([
+            'kode_konfirmasi'       => $kodeKonfirmasi,
+            'siswa_id'              => $siswaId,
+            'tagihan_id'            => $tagihanId,
+            'bank_tujuan'           => $bankTujuan,
+            'nomor_rekening_tujuan' => $rekMap[$bankTujuan]['nomor'] ?? '',
+            'nama_rekening_tujuan'  => $rekMap[$bankTujuan]['nama'] ?? '',
+            'nama_pengirim'         => trim($this->request->getPost('nama_pengirim')),
+            'bank_pengirim'         => trim($this->request->getPost('bank_pengirim') ?: ''),
+            'nominal'               => $nominal,
+            'tanggal_transfer'      => $this->request->getPost('tanggal_transfer'),
+            'bukti_transfer'        => $buktiName,
+            'catatan'               => trim($this->request->getPost('catatan') ?: ''),
+            'status'                => 'pending',
+            'submitted_by'          => auth()->id(),
+        ]);
+
+        return redirect()->to('wali-murid/keuangan')->with('success', 'Konfirmasi pembayaran (' . $kodeKonfirmasi . ') berhasil dikirim! Tim keuangan sekolah akan segera memeriksa dan memverifikasi dana Anda.');
     }
 
     /**
