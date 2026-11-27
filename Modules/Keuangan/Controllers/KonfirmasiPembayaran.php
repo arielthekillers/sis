@@ -100,8 +100,7 @@ class KonfirmasiPembayaran extends BaseController
         // Data Siswa Aktif untuk Modal Input Admin
         $siswaList = $this->siswaModel->select('siswa.id, siswa.nama_lengkap, siswa.nis, kelas.nama_kelas')
             ->join('rombel_siswa', 'rombel_siswa.siswa_id = siswa.id', 'left')
-            ->join('rombel', 'rombel.id = rombel_siswa.rombel_id', 'left')
-            ->join('kelas', 'kelas.id = rombel.kelas_id', 'left')
+            ->join('kelas', 'kelas.id = rombel_siswa.rombel_id', 'left')
             ->where('siswa.status_siswa', 'Aktif')
             ->orderBy('siswa.nama_lengkap', 'ASC')
             ->findAll();

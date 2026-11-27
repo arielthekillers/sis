@@ -67,8 +67,7 @@ class KonfirmasiPembayaranModel extends Model
         ')
         ->join('siswa', 'siswa.id = keu_konfirmasi_pembayaran.siswa_id', 'left')
         ->join('rombel_siswa', 'rombel_siswa.siswa_id = siswa.id', 'left')
-        ->join('rombel', 'rombel.id = rombel_siswa.rombel_id', 'left')
-        ->join('kelas', 'kelas.id = rombel.kelas_id', 'left')
+        ->join('kelas', 'kelas.id = rombel_siswa.rombel_id', 'left')
         ->join('keu_tagihan', 'keu_tagihan.id = keu_konfirmasi_pembayaran.tagihan_id', 'left')
         ->join('keu_pembayaran', 'keu_pembayaran.id = keu_konfirmasi_pembayaran.pembayaran_id', 'left')
         ->join('users', 'users.id = keu_konfirmasi_pembayaran.verified_by', 'left');
