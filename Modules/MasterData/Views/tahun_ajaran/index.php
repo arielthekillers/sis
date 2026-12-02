@@ -66,7 +66,7 @@ Manajemen data tahun ajaran dan semester aktif. Semua data operasional akan meru
                             <?php endif; ?>
                         </td>
                         <td class="px-6 py-4 text-right">
-                            <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="flex items-center justify-end gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                                 <button @click="$dispatch('edit-modal', {id: '<?= $ta['id'] ?>', tahun: '<?= esc($ta['tahun']) ?>', semester: '<?= esc($ta['semester']) ?>', is_active: <?= $ta['is_active'] ? 'true' : 'false' ?>})" class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors" title="Edit">
                                     <i class="ph ph-pencil-simple text-lg"></i>
                                 </button>

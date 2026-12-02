@@ -17,12 +17,8 @@ class BukuKas extends BaseController
         $this->pengeluaranModel = new PengeluaranModel();
     }
 
-    public function index()
+    private function getBukuKasData(string $bulan, string $tahun): array
     {
-        $bulan = $this->request->getGet('bulan') ?? date('m');
-        $tahun = $this->request->getGet('tahun') ?? date('Y');
-        $tab   = $this->request->getGet('tab') ?? 'rekap'; // 'rekap' atau 'detail'
-
         $startDateBulan = "$tahun-$bulan-01";
         $endDateBulan   = date("Y-m-t", strtotime($startDateBulan));
 
@@ -88,7 +84,7 @@ class BukuKas extends BaseController
             if ($p['metode_pembayaran'] == 'Tunai') {
                 $laporanHarian[$tgl]['tunai'] += $nominal;
                 $totalTunai += $nominal;
-            } elseif ($p['metode_pembayaran'] == 'Transfer Bank') {
+            } elseif (stripos((string)$p['metode_pembayaran'], 'Transfer') !== false) {
                 $laporanHarian[$tgl]['transfer'] += $nominal;
                 $totalTransfer += $nominal;
             } elseif ($p['metode_pembayaran'] == 'QRIS') {
@@ -181,7 +177,7 @@ class BukuKas extends BaseController
             '09' => 'September', '10' => 'Oktober', '11' => 'November', '12' => 'Desember'
         ];
 
-        $data = [
+        return [
             'title'            => 'Buku Kas Umum (Laporan Arus Kas)',
             'laporanHarian'    => array_values($laporanHarian),
             'jurnalDetail'     => $jurnalDetail,
@@ -189,7 +185,6 @@ class BukuKas extends BaseController
             'tahun_aktif'      => $tahun,
             'bulan_list'       => $bulan_list,
             'nama_bulan'       => $bulan_list[$bulan] ?? '',
-            'active_tab'       => $tab,
             'saldoAwal'        => $saldoAwal,
             'totalMasuk'       => $totalMasuk,
             'totalKeluar'      => $totalKeluar,
@@ -199,7 +194,61 @@ class BukuKas extends BaseController
             'totalQris'        => $totalQris,
             'totalTransaksi'   => count($pembayaran) + count($pengeluaran),
         ];
+    }
+
+    public function index()
+    {
+        $bulan = str_pad((string)($this->request->getGet('bulan') ?? date('m')), 2, '0', STR_PAD_LEFT);
+        $tahun = (string)($this->request->getGet('tahun') ?? date('Y'));
+        $tab   = $this->request->getGet('tab') ?? 'rekap';
+
+        $data = $this->getBukuKasData($bulan, $tahun);
+        $data['active_tab'] = $tab;
 
         return view('Modules\Keuangan\Views\buku_kas\index', $data);
+    }
+
+    /**
+     * Export Jurnal Buku Kas Bulanan ke CSV (Excel)
+     */
+    public function exportCsv()
+    {
+        $bulan = str_pad((string)($this->request->getGet('bulan') ?? date('m')), 2, '0', STR_PAD_LEFT);
+        $tahun = (string)($this->request->getGet('tahun') ?? date('Y'));
+
+        $data = $this->getBukuKasData($bulan, $tahun);
+
+        $filename = 'Buku_Kas_' . ($data['nama_bulan'] ?: $bulan) . '_' . $tahun . '.csv';
+        header('Content-Type: text/csv; charset=UTF-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+
+        fputcsv($out, ['Buku Kas Umum', ($data['nama_bulan'] . ' ' . $tahun)]);
+        fputcsv($out, ['Saldo Awal', $data['saldoAwal']]);
+        fputcsv($out, []);
+        fputcsv($out, ['Tanggal', 'Referensi', 'Keterangan', 'Jenis', 'Metode / Kategori', 'Pemasukan', 'Pengeluaran', 'Saldo Berjalan']);
+
+        foreach ($data['jurnalDetail'] as $row) {
+            fputcsv($out, [
+                $row['tanggal'],
+                $row['referensi'],
+                $row['keterangan'],
+                $row['jenis'],
+                $row['metode'],
+                $row['pemasukan'],
+                $row['pengeluaran'],
+                $row['saldo_berjalan'],
+            ]);
+        }
+
+        fputcsv($out, []);
+        fputcsv($out, ['Total Pemasukan', $data['totalMasuk']]);
+        fputcsv($out, ['Total Pengeluaran', $data['totalKeluar']]);
+        fputcsv($out, ['Saldo Akhir', $data['saldoAkhir']]);
+
+        fclose($out);
+        exit;
     }
 }

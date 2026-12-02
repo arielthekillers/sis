@@ -62,7 +62,7 @@ Mengelola data peserta didik yang masuk dalam Rombongan Belajar ini.
                         <?= $s['jenis_kelamin'] == 'L' ? 'Laki-laki' : 'Perempuan' ?>
                     </td>
                     <td class="px-6 py-4 text-right">
-                        <div class="opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div class="opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                             <button onclick="confirmAction('Keluarkan Siswa?', 'Siswa akan dikeluarkan dari kelas <?= esc($rombel['nama_kelas']) ?>!', 'Ya, Keluarkan', () => { window.location.href='<?= base_url('akademik/anggota-rombel/remove/'.$s['rs_id']) ?>' })" class="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors" title="Keluarkan dari kelas">
                                 <i class="ph ph-user-minus text-lg"></i>
                             </button>

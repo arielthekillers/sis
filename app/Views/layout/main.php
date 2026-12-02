@@ -14,10 +14,10 @@
     <script src="https://cdn.jsdelivr.net/npm/@phosphor-icons/web"></script>
     <!-- SweetAlert2 untuk Popup & Toasts -->
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-    <!-- Google Fonts: Outfit -->
+    <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script>
         // Mencegah flash putih sebelum Alpine berjalan
         if (localStorage.getItem('theme') === 'dark') {
@@ -65,7 +65,7 @@
         }
     </style>
 </head>
-<body class="bg-gray-50 text-gray-800 dark:bg-slate-900 dark:text-slate-200 antialiased overflow-hidden" style="font-family: 'Outfit', sans-serif;" x-data="{ sidebarOpen: false }">
+<body class="bg-gray-50 text-gray-800 dark:bg-slate-900 dark:text-slate-200 antialiased overflow-hidden" style="font-family: 'Plus Jakarta Sans', sans-serif;" x-data="{ sidebarOpen: false }">
 
     <div class="flex h-screen w-full">
         
@@ -268,24 +268,50 @@
                         <i class="ph text-xs transition-transform duration-200" :class="open ? 'ph-caret-down' : 'ph-caret-right'"></i>
                     </button>
                     
+                    <?php
+                        $pendingKonfirmasiCount = 0;
+                        try {
+                            $pendingKonfirmasiCount = \Config\Database::connect()
+                                ->table('keu_konfirmasi_pembayaran')
+                                ->where('status', 'pending')
+                                ->countAllResults();
+                        } catch (\Throwable $e) {
+                            $pendingKonfirmasiCount = 0;
+                        }
+                    ?>
                     <div x-show="open" x-collapse>
                         <div class="pl-8 pr-2 py-0.5 mt-0.5 space-y-0.5 border-l border-gray-200 dark:border-slate-700 ml-4">
+                            <!-- Grup 1: Transaksi Harian -->
+                            <p class="px-2 pt-1 pb-0.5 text-[9px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">Transaksi Harian</p>
                             <a href="<?= base_url('keuangan/kasir') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/kasir') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Kasir Pembayaran</a>
                             <a href="<?= base_url('keuangan/konfirmasi-pembayaran') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/konfirmasi-pembayaran') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">
-                                <div class="flex items-center justify-between">
-                                    <span>Konfirmasi Bank</span>
-                                    <span class="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300">Bank</span>
+                                <div class="flex items-center justify-between gap-1">
+                                    <span>Konfirmasi Transfer</span>
+                                    <?php if ($pendingKonfirmasiCount > 0): ?>
+                                        <span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold bg-rose-500 text-white shadow-sm">
+                                            <?= $pendingKonfirmasiCount > 99 ? '99+' : $pendingKonfirmasiCount ?>
+                                        </span>
+                                    <?php endif; ?>
                                 </div>
                             </a>
-                            <a href="<?= base_url('keuangan/status-spp') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/status-spp') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Status SPP Siswa</a>
-                            <a href="<?= base_url('keuangan/riwayat-transaksi') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/riwayat-transaksi') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Riwayat Transaksi</a>
-                            <a href="<?= base_url('keuangan/daftar-tagihan') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/daftar-tagihan') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Daftar & Laporan Tagihan</a>
-                            <a href="<?= base_url('keuangan/broadcast-tagihan') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/broadcast-tagihan') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Broadcast Tagihan</a>
                             <a href="<?= base_url('keuangan/pengeluaran') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/pengeluaran') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Pengeluaran Kas</a>
-                            <a href="<?= base_url('keuangan/buku-kas') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/buku-kas') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Buku Kas (Laporan)</a>
+
+                            <!-- Grup 2: Penagihan & SPP -->
+                            <p class="px-2 pt-2.5 pb-0.5 text-[9px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Penagihan &amp; SPP</p>
+                            <a href="<?= base_url('keuangan/status-spp') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/status-spp') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Status SPP Siswa</a>
+                            <a href="<?= base_url('keuangan/daftar-tagihan') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/daftar-tagihan') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Daftar &amp; Laporan Tagihan</a>
+                            <a href="<?= base_url('keuangan/broadcast-tagihan') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/broadcast-tagihan') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Broadcast Tagihan</a>
                             <a href="<?= base_url('keuangan/generate-tagihan') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/generate-tagihan') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Terbitkan Tagihan</a>
-                            <a href="<?= base_url('keuangan/setup-tarif') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/setup-tarif') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Setup Tarif Siswa</a>
+
+                            <!-- Grup 3: Laporan & Audit -->
+                            <p class="px-2 pt-2.5 pb-0.5 text-[9px] font-bold uppercase tracking-wider text-blue-600 dark:text-blue-400">Laporan &amp; Audit</p>
+                            <a href="<?= base_url('keuangan/riwayat-transaksi') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/riwayat-transaksi') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Riwayat Transaksi</a>
+                            <a href="<?= base_url('keuangan/buku-kas') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/buku-kas') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Buku Kas (Laporan)</a>
+
+                            <!-- Grup 4: Pengaturan Tarif -->
+                            <p class="px-2 pt-2.5 pb-0.5 text-[9px] font-bold uppercase tracking-wider text-purple-600 dark:text-purple-400">Pengaturan Tarif</p>
                             <a href="<?= base_url('keuangan/jenis-pembayaran') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= uri_string() == 'keuangan/jenis-pembayaran' ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Master Jenis Tagihan</a>
+                            <a href="<?= base_url('keuangan/setup-tarif') ?>" class="block px-2 py-1.5 rounded text-xs transition-colors <?= strpos(uri_string(), 'keuangan/setup-tarif') === 0 ? 'bg-amber-50 text-amber-700 font-semibold dark:bg-amber-500/10 dark:text-amber-400' : 'text-gray-500 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800 hover:text-gray-900 dark:hover:text-white' ?>">Setup Tarif Siswa</a>
                         </div>
                     </div>
                 </div>

@@ -46,6 +46,69 @@ Nomor Virtual Account resmi, konfirmasi pembayaran mandiri, dan riwayat kuitansi
     formCatatan: '',
     previewBukti: null,
     isSubmitting: false,
+    uploadProgress: 0,
+    submitOrtuForm(e) {
+        e.preventDefault();
+        const form = e.target;
+        const formData = new FormData(form);
+        this.isSubmitting = true;
+        this.uploadProgress = 0;
+
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', form.action, true);
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+
+        xhr.upload.onprogress = (evt) => {
+            if (evt.lengthComputable) {
+                this.uploadProgress = Math.round((evt.loaded / evt.total) * 100);
+            }
+        };
+
+        xhr.onload = () => {
+            this.isSubmitting = false;
+            let res = null;
+            try { res = JSON.parse(xhr.responseText); } catch (err) { res = null; }
+
+            if (res && res.csrf_hash) {
+                const csrfInput = form.querySelector('input[name=<?= csrf_token() ?>]');
+                if (csrfInput) csrfInput.value = res.csrf_hash;
+            }
+
+            if (xhr.status >= 200 && xhr.status < 300 && res && res.status === 'success') {
+                this.modalKonfirmasi = false;
+                this.uploadProgress = 0;
+                this.previewBukti = null;
+                form.reset();
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Konfirmasi Terkirim!',
+                    text: res.message,
+                    timer: 2000,
+                    showConfirmButton: false
+                }).then(() => {
+                    window.location.reload();
+                });
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Mengirim',
+                    text: (res && res.message) ? res.message : 'Terjadi kesalahan saat mengirim konfirmasi.'
+                });
+            }
+        };
+
+        xhr.onerror = () => {
+            this.isSubmitting = false;
+            Swal.fire({
+                icon: 'error',
+                title: 'Koneksi Gagal',
+                text: 'Gagal terhubung ke server. Silakan coba lagi.'
+            });
+        };
+
+        xhr.send(formData);
+    },
     // Preview Bukti Modal
     previewModalOpen: false,
     previewImageUrl: '',
@@ -183,9 +246,17 @@ Nomor Virtual Account resmi, konfirmasi pembayaran mandiri, dan riwayat kuitansi
                         <h4 class="text-lg font-bold text-gray-900 dark:text-white">Total Kewajiban Tagihan Seluruh Ananda</h4>
                         <p class="text-xs text-gray-500 dark:text-slate-400">Akumulasi seluruh pos tagihan yang belum lunas untuk putra-putri Anda.</p>
                     </div>
-                    <div class="text-right">
-                        <span class="text-xs text-gray-400 block mb-0.5">Total Tagihan:</span>
-                        <span class="text-2xl font-black text-blue-600 dark:text-blue-400"><?= rupiah($totalTagihanKeluarga) ?></span>
+                    <div class="flex items-center gap-6 text-right">
+                        <?php if(($totalDepositKeluarga ?? 0) > 0): ?>
+                            <div>
+                                <span class="text-xs text-gray-400 block mb-0.5">Total Saldo Deposit:</span>
+                                <span class="text-xl font-black text-teal-600 dark:text-teal-400"><?= rupiah($totalDepositKeluarga) ?></span>
+                            </div>
+                        <?php endif; ?>
+                        <div>
+                            <span class="text-xs text-gray-400 block mb-0.5">Total Tagihan:</span>
+                            <span class="text-2xl font-black text-blue-600 dark:text-blue-400"><?= rupiah($totalTagihanKeluarga) ?></span>
+                        </div>
                     </div>
                 </div>
 
@@ -203,6 +274,9 @@ Nomor Virtual Account resmi, konfirmasi pembayaran mandiri, dan riwayat kuitansi
                                 </div>
                                 <p class="text-xs text-gray-500 dark:text-slate-400 mb-3">
                                     Kelas: <strong><?= esc($a['kelas']['nama_kelas'] ?? '-') ?></strong> &bull; Sisa <?= count($a['tagihan']) ?> tagihan berjalan
+                                    <?php if(($a['saldo_deposit'] ?? 0) > 0): ?>
+                                        &bull; Deposit: <strong class="text-teal-600 dark:text-teal-400"><?= rupiah($a['saldo_deposit']) ?></strong>
+                                    <?php endif; ?>
                                 </p>
                             </div>
                             <div class="flex items-center gap-3 pt-3 border-t border-gray-200 dark:border-slate-600/60">
@@ -241,7 +315,10 @@ Nomor Virtual Account resmi, konfirmasi pembayaran mandiri, dan riwayat kuitansi
                         </h4>
                         <p class="text-xs text-gray-500 dark:text-slate-400">Daftar kewajiban SPP atau administrasi yang belum dibayar atau masih dicicil.</p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <span class="text-xs font-bold px-3 py-1 rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400 border border-teal-200 dark:border-teal-800 inline-flex items-center gap-1.5">
+                            <i class="ph ph-piggy-bank"></i> Saldo Deposit: <?= rupiah($a['saldo_deposit'] ?? 0) ?>
+                        </span>
                         <span class="text-xs font-bold px-3 py-1 rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
                             Sisa Tagihan: <?= rupiah($a['sisa_tagihan']) ?>
                         </span>
@@ -450,6 +527,63 @@ Nomor Virtual Account resmi, konfirmasi pembayaran mandiri, dan riwayat kuitansi
                 <?php endif; ?>
             </div>
 
+            <!-- 4. RIWAYAT MUTASI SALDO DEPOSIT -->
+            <div class="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-gray-100 dark:border-slate-800 p-6">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4">
+                    <div>
+                        <h4 class="text-base font-bold text-gray-900 dark:text-white flex items-center gap-2">
+                            <i class="ph ph-piggy-bank text-teal-600 dark:text-teal-400 text-lg"></i>
+                            Riwayat Saldo Deposit Ananda
+                        </h4>
+                        <p class="text-xs text-gray-500 dark:text-slate-400">Catatan kelebihan bayar yang tersimpan sebagai deposit dan pemakaiannya untuk tagihan berikutnya.</p>
+                    </div>
+                    <span class="text-xs font-bold px-3 py-1 rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-400 border border-teal-200 dark:border-teal-800">
+                        Saldo Saat Ini: <?= rupiah($a['saldo_deposit'] ?? 0) ?>
+                    </span>
+                </div>
+
+                <?php if(empty($a['deposit_history'])): ?>
+                    <div class="py-6 text-center text-xs text-gray-400 dark:text-slate-500">
+                        Belum ada mutasi saldo deposit untuk ananda.
+                    </div>
+                <?php else: ?>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="text-gray-400 dark:text-slate-500 border-b border-gray-100 dark:border-slate-700">
+                                <tr>
+                                    <th class="pb-3 font-semibold">Tanggal</th>
+                                    <th class="pb-3 font-semibold">Jenis</th>
+                                    <th class="pb-3 font-semibold">Keterangan</th>
+                                    <th class="pb-3 font-semibold text-right">Nominal</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100 dark:divide-slate-700/60 font-medium">
+                                <?php foreach($a['deposit_history'] as $dh): ?>
+                                    <tr class="hover:bg-gray-50 dark:hover:bg-slate-700/30 transition-colors">
+                                        <td class="py-3 text-gray-500 dark:text-slate-400 whitespace-nowrap"><?= tanggal_indo($dh['created_at'], true) ?></td>
+                                        <td class="py-3">
+                                            <?php if($dh['jenis_transaksi'] === 'Masuk'): ?>
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                                                    <i class="ph ph-arrow-down-left"></i> Masuk
+                                                </span>
+                                            <?php else: ?>
+                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
+                                                    <i class="ph ph-arrow-up-right"></i> Terpakai
+                                                </span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="py-3 text-gray-700 dark:text-slate-300"><?= esc($dh['keterangan']) ?></td>
+                                        <td class="py-3 text-right font-bold <?= $dh['jenis_transaksi'] === 'Masuk' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400' ?>">
+                                            <?= $dh['jenis_transaksi'] === 'Masuk' ? '+' : '-' ?> <?= rupiah($dh['nominal']) ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+
         </div>
     <?php endforeach; ?>
 
@@ -488,7 +622,7 @@ Nomor Virtual Account resmi, konfirmasi pembayaran mandiri, dan riwayat kuitansi
                 @click.stop
             >
                 <!-- Form Submission -->
-                <form action="<?= base_url('wali-murid/konfirmasi-bayar') ?>" method="POST" enctype="multipart/form-data" @submit="isSubmitting = true">
+                <form action="<?= base_url('wali-murid/konfirmasi-bayar') ?>" method="POST" enctype="multipart/form-data" @submit="submitOrtuForm($event)">
                     <?= csrf_field() ?>
 
                     <!-- Header Seamless (Sesuai GEMINI.md) -->
@@ -713,6 +847,17 @@ Nomor Virtual Account resmi, konfirmasi pembayaran mandiri, dan riwayat kuitansi
                         </div>
                     </div>
 
+                    <!-- Progress Bar Upload -->
+                    <div x-show="isSubmitting" x-cloak class="px-6 pb-2 space-y-1">
+                        <div class="flex items-center justify-between text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                            <span>Mengunggah bukti transfer...</span>
+                            <span x-text="uploadProgress + '%'"></span>
+                        </div>
+                        <div class="w-full h-2 bg-gray-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-blue-600 transition-all duration-150 rounded-full" :style="'width: ' + uploadProgress + '%'"></div>
+                        </div>
+                    </div>
+
                     <!-- Footer Seamless & Tombol -->
                     <div class="p-6 pt-2 flex items-center justify-end gap-3">
                         <button 
@@ -730,7 +875,7 @@ Nomor Virtual Account resmi, konfirmasi pembayaran mandiri, dan riwayat kuitansi
                             <template x-if="isSubmitting">
                                 <span class="flex items-center gap-1.5">
                                     <i class="ph ph-spinner animate-spin"></i>
-                                    <span>Mengirimkan Bukti...</span>
+                                    <span x-text="uploadProgress < 100 ? 'Mengunggah ' + uploadProgress + '%...' : 'Menyimpan...'">Mengirimkan Bukti...</span>
                                 </span>
                             </template>
                             <template x-if="!isSubmitting">

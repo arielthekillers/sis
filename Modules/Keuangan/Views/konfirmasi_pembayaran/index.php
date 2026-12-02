@@ -20,166 +20,144 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
 
 <!-- 4. Tombol Aksi Kanan Atas -->
 <?= $this->section('page_actions') ?>
-<button 
-    @click="$dispatch('open-modal-input-admin')" 
-    class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-md shadow-blue-500/25 active:scale-95"
->
-    <i class="ph ph-plus-circle text-base"></i>
-    <span>Catat Pembayaran Manual</span>
-</button>
+<div class="flex items-center gap-2">
+    <a 
+        href="<?= base_url('keuangan/konfirmasi-pembayaran/export-csv?bank=' . urlencode($filterBank) . '&status=' . urlencode($filterStatus) . '&bulan=' . urlencode($filterBulan) . '&tahun=' . urlencode($filterTahun) . ($keyword ? '&q=' . urlencode($keyword) : '')) ?>" 
+        class="inline-flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all"
+    >
+        <i class="ph ph-file-xls text-base"></i>
+        <span class="hidden sm:inline">Export Excel</span>
+    </a>
+    <button 
+        @click="$dispatch('open-modal-input-admin')" 
+        class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all shadow-md shadow-blue-500/25 active:scale-95"
+    >
+        <i class="ph ph-plus-circle text-base"></i>
+        <span>Catat Pembayaran Manual</span>
+    </button>
+</div>
 <?= $this->endSection() ?>
 
 <!-- 5. Konten Utama -->
 <?= $this->section('content') ?>
-<div x-data="konfirmasiAdminData()" class="space-y-6">
+<div x-data="konfirmasiAdminData()" class="space-y-5">
 
-    <!-- KPI Metric Summary -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Menunggu Verifikasi -->
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-amber-200 dark:border-amber-900/50 shadow-xs flex items-center gap-4 relative overflow-hidden">
-            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 flex items-center justify-center text-2xl shrink-0">
-                <i class="ph ph-clock-countdown"></i>
-            </div>
-            <div>
-                <p class="text-xs text-gray-500 dark:text-slate-400 font-medium">Menunggu Verifikasi</p>
-                <div class="flex items-baseline gap-2">
-                    <h4 class="text-xl font-black text-amber-600 dark:text-amber-400"><?= number_format($countPending) ?></h4>
-                    <span class="text-xs text-gray-500 dark:text-slate-400 font-semibold">(<?= rupiah($nominalPending) ?>)</span>
+    <?php $periodeQuery = '&bulan=' . urlencode($filterBulan) . '&tahun=' . urlencode($filterTahun) . ($keyword ? '&q=' . urlencode($keyword) : ''); ?>
+
+    <!-- KPI & Filter Bank Terpadu (1 Baris Ringkas) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <!-- Kartu 1: Antrean Verifikasi & Semua Bank -->
+        <a 
+            href="<?= base_url('keuangan/konfirmasi-pembayaran?bank=all&status=' . $filterStatus . $periodeQuery) ?>"
+            class="bg-white dark:bg-slate-800 rounded-2xl p-4 border transition-all flex flex-col justify-between relative overflow-hidden group hover:shadow-md <?= ($filterBank === 'all') ? 'border-gray-900 dark:border-white ring-2 ring-gray-900/10 dark:ring-white/15' : 'border-amber-200 dark:border-amber-900/50 hover:border-gray-400' ?>"
+        >
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 flex items-center justify-center text-lg shrink-0">
+                        <i class="ph ph-clock-countdown"></i>
+                    </div>
+                    <span class="text-xs font-bold text-gray-700 dark:text-slate-200">Menunggu Verifikasi</span>
                 </div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full <?= ($filterBank === 'all') ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-slate-300' ?>">
+                    Semua Bank
+                </span>
             </div>
+
+            <div class="flex items-baseline gap-2 mb-2.5">
+                <h4 class="text-2xl font-black text-amber-600 dark:text-amber-400"><?= number_format($countPending) ?></h4>
+                <span class="text-xs text-gray-500 dark:text-slate-400 font-semibold">(<?= rupiah($nominalPending) ?>)</span>
+            </div>
+
+            <div class="pt-2.5 border-t border-gray-100 dark:border-slate-700/60 flex items-center justify-between text-[11px]">
+                <span class="text-gray-500 dark:text-slate-400">Total Masuk: <strong class="text-gray-800 dark:text-slate-200"><?= rupiah($totalVerified) ?></strong></span>
+                <span class="text-[10px] text-gray-400"><?= esc($periodeLabel) ?></span>
+            </div>
+
             <?php if($countPending > 0): ?>
                 <span class="absolute top-2 right-2 flex h-2 w-2">
                     <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
                     <span class="relative inline-flex rounded-full h-2 w-2 bg-amber-500"></span>
                 </span>
             <?php endif; ?>
-        </div>
+        </a>
 
-        <!-- Terverifikasi Masuk BCA -->
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-gray-100 dark:border-slate-800 shadow-xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-900/30 dark:text-blue-400 flex items-center justify-center text-2xl shrink-0">
-                <i class="ph ph-bank"></i>
+        <!-- Kartu 2: Bank BCA -->
+        <a 
+            href="<?= base_url('keuangan/konfirmasi-pembayaran?bank=BCA&status=' . $filterStatus . $periodeQuery) ?>" 
+            class="rounded-2xl p-4 border transition-all flex flex-col justify-between group hover:shadow-md <?= ($filterBank === 'BCA') ? 'bg-blue-50/80 dark:bg-blue-950/30 border-blue-500 ring-2 ring-blue-500/20' : 'bg-white dark:bg-slate-800 border-gray-100 dark:border-slate-800 hover:border-blue-400' ?>"
+        >
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <img src="<?= base_url('web/img/Bank_BCA_logo.png') ?>" alt="BCA" class="h-6 w-auto object-contain">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
+                    Transfer Bank
+                </span>
             </div>
-            <div>
-                <p class="text-xs text-gray-500 dark:text-slate-400 font-medium">Total Masuk BCA</p>
-                <h4 class="text-lg font-bold text-gray-900 dark:text-white"><?= rupiah($nominalBca) ?></h4>
-                <span class="text-[10px] text-gray-400"><?= number_format($countBca) ?> transaksi sukses</span>
-            </div>
-        </div>
 
-        <!-- Terverifikasi Masuk BRI (BRIVA) -->
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-gray-100 dark:border-slate-800 shadow-xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400 flex items-center justify-center text-2xl shrink-0">
-                <i class="ph ph-credit-card"></i>
+            <div class="mb-2.5">
+                <h4 class="text-lg font-extrabold text-gray-900 dark:text-white"><?= rupiah($nominalBca) ?></h4>
+                <span class="text-[10px] text-gray-400"><?= number_format($countBca) ?> sukses &bull; <?= esc($periodeLabel) ?></span>
             </div>
-            <div>
-                <p class="text-xs text-gray-500 dark:text-slate-400 font-medium">Total Masuk BRI (BRIVA)</p>
-                <h4 class="text-lg font-bold text-gray-900 dark:text-white"><?= rupiah($nominalBri) ?></h4>
-                <span class="text-[10px] text-gray-400"><?= number_format($countBri) ?> transaksi sukses</span>
+
+            <div class="pt-2.5 border-t border-gray-100 dark:border-slate-700/60">
+                <div class="text-xs font-black font-mono tracking-wider text-gray-800 dark:text-slate-200">1681099081202601</div>
+                <div class="text-[10px] text-gray-500 dark:text-slate-400 truncate">a.n. Rumah Sahabat Keluarga</div>
             </div>
-        </div>
+        </a>
 
-        <!-- Terverifikasi Masuk Mandiri -->
-        <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-gray-100 dark:border-slate-800 shadow-xs flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400 flex items-center justify-center text-2xl shrink-0">
-                <i class="ph ph-wallet"></i>
+        <!-- Kartu 3: Bank BRI (BRIVA) -->
+        <a 
+            href="<?= base_url('keuangan/konfirmasi-pembayaran?bank=BRI&status=' . $filterStatus . $periodeQuery) ?>" 
+            class="rounded-2xl p-4 border transition-all flex flex-col justify-between group hover:shadow-md <?= ($filterBank === 'BRI') ? 'bg-sky-50/80 dark:bg-sky-950/30 border-sky-500 ring-2 ring-sky-500/20' : 'bg-white dark:bg-slate-800 border-gray-100 dark:border-slate-800 hover:border-sky-400' ?>"
+        >
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <img src="<?= base_url('web/img/Bank_BRI_logo.png') ?>" alt="BRI" class="h-6 w-auto object-contain">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300">
+                    Virtual Account
+                </span>
             </div>
-            <div>
-                <p class="text-xs text-gray-500 dark:text-slate-400 font-medium">Total Masuk Mandiri</p>
-                <h4 class="text-lg font-bold text-gray-900 dark:text-white"><?= rupiah($nominalMandiri) ?></h4>
-                <span class="text-[10px] text-gray-400"><?= number_format($countMandiri) ?> transaksi sukses</span>
+
+            <div class="mb-2.5">
+                <h4 class="text-lg font-extrabold text-gray-900 dark:text-white"><?= rupiah($nominalBri) ?></h4>
+                <span class="text-[10px] text-gray-400"><?= number_format($countBri) ?> sukses &bull; <?= esc($periodeLabel) ?></span>
             </div>
-        </div>
-    </div>
 
-    <!-- Pilihan Bank Masuk (Tab Rekening Resmi Sekolah) -->
-    <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 border border-gray-100 dark:border-slate-800 shadow-sm space-y-4">
-        <div class="flex items-center justify-between flex-wrap gap-2">
-            <div>
-                <h4 class="text-sm font-bold text-gray-900 dark:text-white flex items-center gap-2">
-                    <i class="ph ph-buildings text-blue-600 text-base"></i>
-                    Pilih Rekening Tujuan / Bank Penerima untuk Pencocokan Mutasi:
-                </h4>
-                <p class="text-xs text-gray-500 dark:text-slate-400">Klik salah satu bank untuk memfilter daftar transfer khusus rekening tersebut.</p>
+            <div class="pt-2.5 border-t border-gray-100 dark:border-slate-700/60">
+                <div class="text-xs font-black font-mono tracking-wider text-gray-800 dark:text-slate-200">9991099081202601</div>
+                <div class="text-[10px] text-gray-500 dark:text-slate-400 truncate">a.n. BRIVA RSK Apps</div>
             </div>
-            <a 
-                href="<?= base_url('keuangan/konfirmasi-pembayaran?bank=all&status=' . $filterStatus) ?>"
-                class="px-3 py-1.5 rounded-xl text-xs font-bold transition-all <?= ($filterBank === 'all') ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900 shadow-sm' : 'bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-slate-300 hover:bg-gray-200' ?>"
-            >
-                Tampilkan Semua Bank (<?= count($konfirmasiList) ?>)
-            </a>
-        </div>
+        </a>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <!-- Kartu 1: Bank BCA -->
-            <a 
-                href="<?= base_url('keuangan/konfirmasi-pembayaran?bank=BCA&status=' . $filterStatus) ?>" 
-                class="relative rounded-2xl p-4 transition-all border block group hover:shadow-md <?= ($filterBank === 'BCA') ? 'bg-blue-50/80 dark:bg-blue-950/30 border-blue-500 ring-2 ring-blue-500/20' : 'bg-gray-50/60 dark:bg-slate-700/30 border-gray-200 dark:border-slate-700 hover:border-blue-400' ?>"
-            >
-                <div class="flex items-center justify-between mb-3">
-                    <img src="<?= base_url('img/bank/bca.svg') ?>" alt="BCA" class="h-7 w-auto object-contain">
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300">
-                        Transfer Bank
-                    </span>
-                </div>
-                <div class="space-y-0.5">
-                    <div class="text-[11px] text-gray-500 dark:text-slate-400">No. Rekening BCA:</div>
-                    <div class="text-base font-black font-mono tracking-wider text-gray-900 dark:text-white flex items-center justify-between">
-                        <span>1681099081202601</span>
-                    </div>
-                    <div class="text-[11px] text-gray-600 dark:text-slate-300 font-medium">a.n. Rumah Sahabat Keluarga</div>
-                </div>
-            </a>
+        <!-- Kartu 4: Bank Mandiri -->
+        <a 
+            href="<?= base_url('keuangan/konfirmasi-pembayaran?bank=Mandiri&status=' . $filterStatus . $periodeQuery) ?>" 
+            class="rounded-2xl p-4 border transition-all flex flex-col justify-between group hover:shadow-md <?= ($filterBank === 'Mandiri') ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-500 ring-2 ring-amber-500/20' : 'bg-white dark:bg-slate-800 border-gray-100 dark:border-slate-800 hover:border-amber-400' ?>"
+        >
+            <div class="flex items-center justify-between gap-2 mb-2.5">
+                <img src="<?= base_url('web/img/Bank_Mandiri_logo.png') ?>" alt="Mandiri" class="h-6 w-auto object-contain">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">
+                    Transfer Mandiri
+                </span>
+            </div>
 
-            <!-- Kartu 2: Bank BRI (BRIVA) -->
-            <a 
-                href="<?= base_url('keuangan/konfirmasi-pembayaran?bank=BRI&status=' . $filterStatus) ?>" 
-                class="relative rounded-2xl p-4 transition-all border block group hover:shadow-md <?= ($filterBank === 'BRI') ? 'bg-sky-50/80 dark:bg-sky-950/30 border-sky-500 ring-2 ring-sky-500/20' : 'bg-gray-50/60 dark:bg-slate-700/30 border-gray-200 dark:border-slate-700 hover:border-sky-400' ?>"
-            >
-                <div class="flex items-center justify-between mb-3">
-                    <img src="<?= base_url('img/bank/bri.svg') ?>" alt="BRI" class="h-7 w-auto object-contain">
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300">
-                        Virtual Account
-                    </span>
-                </div>
-                <div class="space-y-0.5">
-                    <div class="text-[11px] text-gray-500 dark:text-slate-400">No. Virtual Account (BRIVA):</div>
-                    <div class="text-base font-black font-mono tracking-wider text-gray-900 dark:text-white flex items-center justify-between">
-                        <span>9991099081202601</span>
-                    </div>
-                    <div class="text-[11px] text-gray-600 dark:text-slate-300 font-medium">a.n. BRIVA RSK Apps</div>
-                </div>
-            </a>
+            <div class="mb-2.5">
+                <h4 class="text-lg font-extrabold text-gray-900 dark:text-white"><?= rupiah($nominalMandiri) ?></h4>
+                <span class="text-[10px] text-gray-400"><?= number_format($countMandiri) ?> sukses &bull; <?= esc($periodeLabel) ?></span>
+            </div>
 
-            <!-- Kartu 3: Bank Mandiri -->
-            <a 
-                href="<?= base_url('keuangan/konfirmasi-pembayaran?bank=Mandiri&status=' . $filterStatus) ?>" 
-                class="relative rounded-2xl p-4 transition-all border block group hover:shadow-md <?= ($filterBank === 'Mandiri') ? 'bg-amber-50/80 dark:bg-amber-950/30 border-amber-500 ring-2 ring-amber-500/20' : 'bg-gray-50/60 dark:bg-slate-700/30 border-gray-200 dark:border-slate-700 hover:border-amber-400' ?>"
-            >
-                <div class="flex items-center justify-between mb-3">
-                    <img src="<?= base_url('img/bank/mandiri.svg') ?>" alt="Mandiri" class="h-7 w-auto object-contain">
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">
-                        Transfer Mandiri
-                    </span>
-                </div>
-                <div class="space-y-0.5">
-                    <div class="text-[11px] text-gray-500 dark:text-slate-400">No. Rekening Mandiri:</div>
-                    <div class="text-base font-black font-mono tracking-wider text-gray-900 dark:text-white flex items-center justify-between">
-                        <span>8888699081202601</span>
-                    </div>
-                    <div class="text-[11px] text-gray-600 dark:text-slate-300 font-medium">a.n. Rumah Sahabat Keluarga</div>
-                </div>
-            </a>
-        </div>
+            <div class="pt-2.5 border-t border-gray-100 dark:border-slate-700/60">
+                <div class="text-xs font-black font-mono tracking-wider text-gray-800 dark:text-slate-200">8888699081202601</div>
+                <div class="text-[10px] text-gray-500 dark:text-slate-400 truncate">a.n. Rumah Sahabat Keluarga</div>
+            </div>
+        </a>
     </div>
 
     <!-- Filter & Search Toolbar -->
-    <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
-        <form method="GET" action="<?= base_url('keuangan/konfirmasi-pembayaran') ?>" class="w-full sm:w-auto flex-1 flex flex-col sm:flex-row items-center gap-2">
+    <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 border border-gray-100 dark:border-slate-800 shadow-sm flex flex-col lg:flex-row items-center justify-between gap-3">
+        <form method="GET" action="<?= base_url('keuangan/konfirmasi-pembayaran') ?>" class="w-full lg:w-auto flex-1 flex flex-col sm:flex-row flex-wrap items-center gap-2">
             <input type="hidden" name="bank" value="<?= esc($filterBank) ?>">
 
             <!-- Search Input -->
-            <div class="relative w-full sm:w-80">
+            <div class="relative w-full sm:w-64">
                 <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-base"></i>
                 <input 
                     type="text" 
@@ -190,7 +168,31 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
                 >
             </div>
 
-            <!-- Filter Status Tab Pills -->
+            <!-- Filter Bulan -->
+            <select 
+                name="bulan" 
+                onchange="this.form.submit()" 
+                class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-700/50 border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-200 text-xs font-semibold focus:ring-2 focus:ring-blue-500"
+            >
+                <option value="all" <?= $filterBulan === 'all' ? 'selected' : '' ?>>Semua Bulan</option>
+                <?php foreach($namaBulanList as $num => $nama): ?>
+                    <option value="<?= $num ?>" <?= (string)$filterBulan === (string)$num ? 'selected' : '' ?>><?= esc($nama) ?></option>
+                <?php endforeach; ?>
+            </select>
+
+            <!-- Filter Tahun -->
+            <select 
+                name="tahun" 
+                onchange="this.form.submit()" 
+                class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-700/50 border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-200 text-xs font-semibold focus:ring-2 focus:ring-blue-500"
+            >
+                <option value="all" <?= $filterTahun === 'all' ? 'selected' : '' ?>>Semua Tahun</option>
+                <?php foreach($tahunOptions as $thn): ?>
+                    <option value="<?= $thn ?>" <?= (string)$filterTahun === (string)$thn ? 'selected' : '' ?>><?= $thn ?></option>
+                <?php endforeach; ?>
+            </select>
+
+            <!-- Filter Status -->
             <select 
                 name="status" 
                 onchange="this.form.submit()" 
@@ -206,13 +208,13 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
                 Filter
             </button>
 
-            <?php if($keyword || $filterStatus !== 'all' || $filterBank !== 'all'): ?>
-                <a href="<?= base_url('keuangan/konfirmasi-pembayaran') ?>" class="text-xs text-rose-500 hover:underline px-2">Reset Filter</a>
+            <?php if($keyword || $filterStatus !== 'all' || $filterBank !== 'all' || $filterBulan !== date('m') || $filterTahun !== date('Y')): ?>
+                <a href="<?= base_url('keuangan/konfirmasi-pembayaran') ?>" class="text-xs text-rose-500 hover:underline px-2">Reset</a>
             <?php endif; ?>
         </form>
 
-        <span class="text-xs text-gray-400 self-end sm:self-auto font-medium">
-            Total: <?= count($konfirmasiList) ?> transaksi
+        <span class="text-xs text-gray-400 self-end lg:self-auto font-medium whitespace-nowrap">
+            Total: <?= count($konfirmasiList) ?> transaksi (<?= esc($periodeLabel) ?>)
         </span>
     </div>
 
@@ -429,6 +431,11 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
                 </tbody>
             </table>
         </div>
+        <?php if(isset($pager) && $pager->getPageCount('konfirmasi') > 1): ?>
+            <div class="px-4 py-3 border-t border-gray-100 dark:border-slate-800 bg-gray-50/40 dark:bg-slate-900/30">
+                <?= $pager->links('konfirmasi') ?>
+            </div>
+        <?php endif; ?>
     </div>
 
     <!-- MODAL 1: INPUT MANUAL PEMBAYARAN OLEH ADMIN -->
@@ -440,10 +447,10 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
         @keydown.escape.window="modalInputAdmin = false"
     >
         <div 
-            class="relative w-full max-w-2xl bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-gray-100 dark:border-slate-800 my-8 overflow-hidden"
+            class="relative w-full max-w-2xl bg-white dark:bg-slate-800 rounded-3xl shadow-2xl border border-gray-100 dark:border-slate-800 my-8"
             @click.away="modalInputAdmin = false"
         >
-            <div class="px-6 sm:px-8 pt-6 pb-4 bg-white dark:bg-slate-800 flex items-center justify-between">
+            <div class="px-6 sm:px-8 pt-6 pb-4 bg-white dark:bg-slate-800 rounded-t-3xl flex items-center justify-between">
                 <div>
                     <h3 class="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">Catat Konfirmasi Pembayaran Transfer</h3>
                     <p class="text-xs text-gray-500 dark:text-slate-400 mt-1">Input bukti transfer yang dikirim orang tua melalui WhatsApp atau langsung ke kasir.</p>
@@ -453,23 +460,266 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
                 </button>
             </div>
 
-            <form action="<?= base_url('keuangan/konfirmasi-pembayaran/store') ?>" method="POST" enctype="multipart/form-data" @submit="isSubmitting = true" class="px-6 sm:px-8 pb-6 sm:pb-8 space-y-4 text-xs">
+            <script type="application/json" id="konfirmasi-siswa-json"><?= json_encode(array_map(static function ($s) {
+                return [
+                    'id'    => (int)$s['id'],
+                    'nama'  => (string)$s['nama_lengkap'],
+                    'nis'   => (string)($s['nis'] ?? ''),
+                    'kelas' => (string)($s['nama_kelas'] ?? 'Tanpa Kelas'),
+                ];
+            }, $siswaList), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?></script>
+
+            <form
+                action="<?= base_url('keuangan/konfirmasi-pembayaran/store') ?>"
+                method="POST"
+                enctype="multipart/form-data"
+                x-data="{
+                    openSiswa: false,
+                    searchSiswa: '',
+                    selectedSiswaId: '',
+                    selectedSiswaLabel: '',
+                    siswaError: false,
+                    tagihanLoading: false,
+                    tagihanItems: [],
+                    totalSisaTagihan: 0,
+                    totalSisaTagihanRp: 'Rp 0',
+                    selectedTagihanIds: [],
+                    nominalInput: '',
+                    hasFile: false,
+                    uploadProgress: 0,
+                    siswaOptions: JSON.parse(document.getElementById('konfirmasi-siswa-json').textContent || '[]'),
+                    get filteredSiswa() {
+                        const q = this.searchSiswa.trim().toLowerCase();
+                        if (!q) return this.siswaOptions.slice(0, 50);
+                        return this.siswaOptions.filter(s =>
+                            s.nama.toLowerCase().includes(q) ||
+                            s.kelas.toLowerCase().includes(q) ||
+                            s.nis.toLowerCase().includes(q)
+                        ).slice(0, 50);
+                    },
+                    async fetchTagihanSiswa(id) {
+                        this.tagihanLoading = true;
+                        this.tagihanItems = [];
+                        this.totalSisaTagihan = 0;
+                        this.totalSisaTagihanRp = 'Rp 0';
+                        this.selectedTagihanIds = [];
+                        this.nominalInput = '';
+                        try {
+                            const res = await fetch('<?= base_url('keuangan/konfirmasi-pembayaran/tagihan-siswa') ?>/' + id, {
+                                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                            });
+                            const data = await res.json();
+                            if (data.status === 'success') {
+                                this.tagihanItems = data.items || [];
+                                this.totalSisaTagihan = data.total_sisa || 0;
+                                this.totalSisaTagihanRp = data.total_sisa_rp || 'Rp 0';
+                            }
+                        } catch (err) {
+                            console.error(err);
+                        } finally {
+                            this.tagihanLoading = false;
+                        }
+                    },
+                    selectSiswa(s) {
+                        this.selectedSiswaId = s.id;
+                        this.selectedSiswaLabel = s.nama + ' (' + s.kelas + ')';
+                        this.siswaError = false;
+                        this.openSiswa = false;
+                        this.searchSiswa = '';
+                        this.fetchTagihanSiswa(s.id);
+                    },
+                    clearSiswa() {
+                        this.selectedSiswaId = '';
+                        this.selectedSiswaLabel = '';
+                        this.searchSiswa = '';
+                        this.tagihanItems = [];
+                        this.totalSisaTagihan = 0;
+                        this.totalSisaTagihanRp = 'Rp 0';
+                        this.selectedTagihanIds = [];
+                        this.nominalInput = '';
+                    },
+                    recalcNominal() {
+                        const selectedSet = new Set(this.selectedTagihanIds.map(id => String(id)));
+                        let total = 0;
+                        for (const item of this.tagihanItems) {
+                            if (selectedSet.has(String(item.id))) {
+                                total += Number(item.sisa || 0);
+                            }
+                        }
+                        this.nominalInput = total > 0 ? total : '';
+                    },
+                    toggleAllTagihan() {
+                        if (this.selectedTagihanIds.length === this.tagihanItems.length) {
+                            this.selectedTagihanIds = [];
+                        } else {
+                            this.selectedTagihanIds = this.tagihanItems.map(item => String(item.id));
+                        }
+                        this.recalcNominal();
+                    },
+                    submitAdminForm(e) {
+                        e.preventDefault();
+                        if (!this.selectedSiswaId) {
+                            this.siswaError = true;
+                            this.openSiswa = true;
+                            this.$nextTick(() => this.$refs.siswaSearchInput.focus());
+                            return;
+                        }
+                        const form = e.target;
+                        const formData = new FormData(form);
+                        this.isSubmitting = true;
+                        this.uploadProgress = 0;
+
+                        const xhr = new XMLHttpRequest();
+                        xhr.open('POST', form.action, true);
+                        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+
+                        xhr.upload.onprogress = (evt) => {
+                            if (evt.lengthComputable) {
+                                this.uploadProgress = Math.round((evt.loaded / evt.total) * 100);
+                            }
+                        };
+
+                        xhr.onload = () => {
+                            this.isSubmitting = false;
+                            let res = null;
+                            try {
+                                res = JSON.parse(xhr.responseText);
+                            } catch (err) {
+                                res = null;
+                            }
+
+                            if (res && res.csrf_hash) {
+                                const csrfInput = form.querySelector('input[name=<?= csrf_token() ?>]');
+                                if (csrfInput) csrfInput.value = res.csrf_hash;
+                            }
+
+                            if (xhr.status >= 200 && xhr.status < 300 && res && res.status === 'success') {
+                                this.modalInputAdmin = false;
+                                this.uploadProgress = 0;
+                                form.reset();
+                                this.clearSiswa();
+                                this.nominalInput = '';
+                                this.hasFile = false;
+
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Berhasil!',
+                                    text: res.message || 'Konfirmasi pembayaran berhasil disimpan.',
+                                    timer: 1800,
+                                    showConfirmButton: false
+                                }).then(() => {
+                                    window.location.reload();
+                                });
+                            } else {
+                                Swal.fire({
+                                    icon: 'error',
+                                    title: 'Gagal Menyimpan',
+                                    text: (res && res.message) ? res.message : 'Terjadi kesalahan saat menyimpan data.'
+                                });
+                            }
+                        };
+
+                        xhr.onerror = () => {
+                            this.isSubmitting = false;
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Koneksi Gagal',
+                                text: 'Gagal terhubung ke server. Silakan coba lagi.'
+                            });
+                        };
+
+                        xhr.send(formData);
+                    }
+                }"
+                @submit="submitAdminForm($event)"
+                class="px-6 sm:px-8 pb-6 sm:pb-8 space-y-4 text-xs"
+            >
                 <?= csrf_field() ?>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <!-- Pilih Siswa -->
-                    <div>
+                    <!-- Pilih Siswa (Searchable Combobox) -->
+                    <div class="relative" @click.away="openSiswa = false">
                         <label class="block font-semibold text-gray-700 dark:text-slate-300 mb-1.5">
                             Pilih Siswa <span class="text-rose-500">*</span>
                         </label>
-                        <select name="siswa_id" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-slate-700/50 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-blue-500">
-                            <option value="">-- Pilih Nama Siswa --</option>
-                            <?php foreach($siswaList as $s): ?>
-                                <option value="<?= $s['id'] ?>">
-                                    <?= esc($s['nama_lengkap']) ?> (<?= esc($s['nama_kelas'] ?? 'Tanpa Kelas') ?>)
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                        <input type="hidden" name="siswa_id" :value="selectedSiswaId">
+
+                        <div class="relative">
+                            <button
+                                type="button"
+                                @click="openSiswa = !openSiswa; if (openSiswa) $nextTick(() => $refs.siswaSearchInput.focus())"
+                                class="w-full px-3.5 py-2.5 pr-14 rounded-xl bg-gray-50 dark:bg-slate-700/50 border text-left text-xs font-semibold transition-all flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                :class="siswaError ? 'border-rose-500 ring-2 ring-rose-500/20 text-rose-600' : 'border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white'"
+                            >
+                                <span class="truncate" :class="!selectedSiswaLabel ? 'text-gray-400 dark:text-slate-400 font-normal' : ''" x-text="selectedSiswaLabel || '-- Cari & Pilih Nama Siswa --'"></span>
+                            </button>
+
+                            <div class="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                                <button
+                                    type="button"
+                                    x-show="selectedSiswaId"
+                                    @click.stop="clearSiswa()"
+                                    class="p-1 text-gray-400 hover:text-rose-500 rounded transition-colors"
+                                    title="Hapus pilihan"
+                                >
+                                    <i class="ph ph-x text-xs"></i>
+                                </button>
+                                <i class="ph ph-caret-down text-gray-400 text-xs pointer-events-none transition-transform" :class="openSiswa ? 'rotate-180' : ''"></i>
+                            </div>
+                        </div>
+
+                        <p x-show="siswaError" x-cloak class="text-[11px] text-rose-500 mt-1 font-medium">
+                            Silakan cari dan pilih nama siswa terlebih dahulu.
+                        </p>
+
+                        <!-- Dropdown Searchable Panel -->
+                        <div
+                            x-show="openSiswa"
+                            x-cloak
+                            x-transition.opacity.duration.150ms
+                            class="absolute left-0 right-0 mt-1.5 z-50 bg-white dark:bg-slate-800 rounded-xl shadow-xl border border-gray-200 dark:border-slate-700 overflow-hidden"
+                        >
+                            <div class="p-2 border-b border-gray-100 dark:border-slate-700 bg-gray-50/70 dark:bg-slate-900/40">
+                                <div class="relative">
+                                    <i class="ph ph-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                                    <input
+                                        type="text"
+                                        x-ref="siswaSearchInput"
+                                        x-model="searchSiswa"
+                                        @keydown.escape.stop="openSiswa = false"
+                                        placeholder="Ketik nama siswa, NIS, atau kelas..."
+                                        class="w-full pl-8 pr-3 py-2 rounded-lg bg-white dark:bg-slate-700 border border-gray-200 dark:border-slate-600 text-xs text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                    >
+                                </div>
+                            </div>
+
+                            <div class="max-h-56 overflow-y-auto divide-y divide-gray-50 dark:divide-slate-700/50">
+                                <template x-if="filteredSiswa.length === 0">
+                                    <div class="px-3.5 py-4 text-center text-gray-400 dark:text-slate-400 text-xs">
+                                        Siswa tidak ditemukan.
+                                    </div>
+                                </template>
+                                <template x-for="s in filteredSiswa" :key="s.id">
+                                    <button
+                                        type="button"
+                                        @click="selectSiswa(s)"
+                                        class="w-full px-3.5 py-2 text-left hover:bg-blue-50 dark:hover:bg-blue-900/30 transition-colors flex items-center justify-between gap-2"
+                                        :class="selectedSiswaId == s.id ? 'bg-blue-50/80 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-bold' : 'text-gray-700 dark:text-slate-200'"
+                                    >
+                                        <div class="min-w-0">
+                                            <div class="truncate font-semibold" x-text="s.nama"></div>
+                                            <div class="text-[10px] text-gray-400 dark:text-slate-400 truncate">
+                                                <span x-text="s.kelas"></span>
+                                                <template x-if="s.nis">
+                                                    <span x-text="' • NIS: ' + s.nis"></span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                        <i x-show="selectedSiswaId == s.id" class="ph ph-check text-blue-600 dark:text-blue-400 shrink-0"></i>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Bank Tujuan -->
@@ -478,10 +728,71 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
                             Rekening Bank Tujuan <span class="text-rose-500">*</span>
                         </label>
                         <select name="bank_tujuan" required class="w-full px-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-slate-700/50 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs font-semibold focus:ring-2 focus:ring-blue-500">
+                            <option value="" selected disabled>-- Pilih Bank Tujuan --</option>
                             <option value="BCA">Bank BCA - 1681099081202601 (Transfer)</option>
                             <option value="BRI">Bank BRI - 9991099081202601 (BRIVA)</option>
                             <option value="Mandiri">Bank Mandiri - 8888699081202601 (Transfer)</option>
                         </select>
+                    </div>
+                </div>
+
+                <!-- Panel Ceklist Tagihan Tersedia (Muncul otomatis setelah siswa dipilih) -->
+                <div x-show="selectedSiswaId" x-cloak class="rounded-2xl border border-blue-100 dark:border-blue-900/40 bg-blue-50/50 dark:bg-blue-950/20 p-3.5 space-y-2.5">
+                    <input type="hidden" name="tagihan_id" :value="selectedTagihanIds.length > 0 ? selectedTagihanIds[0] : ''">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-bold text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
+                            <i class="ph ph-check-square text-base text-blue-600 dark:text-blue-400"></i>
+                            <span>Ceklist Tagihan yang Dibayar</span>
+                        </span>
+                        <template x-if="!tagihanLoading && tagihanItems.length > 0">
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-semibold text-gray-500 dark:text-slate-400">
+                                    Total Sisa: <strong class="text-blue-700 dark:text-blue-300" x-text="totalSisaTagihanRp"></strong>
+                                </span>
+                                <button 
+                                    type="button" 
+                                    @click="toggleAllTagihan()"
+                                    class="text-[11px] font-bold text-blue-700 dark:text-blue-300 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/50 px-2.5 py-1 rounded-lg transition-colors"
+                                    x-text="selectedTagihanIds.length === tagihanItems.length ? 'Batal Semua' : 'Pilih Semua'"
+                                ></button>
+                            </div>
+                        </template>
+                    </div>
+
+                    <div x-show="tagihanLoading" class="flex items-center gap-2 text-gray-500 dark:text-slate-400 py-1">
+                        <i class="ph ph-spinner animate-spin"></i>
+                        <span>Memeriksa tagihan siswa...</span>
+                    </div>
+
+                    <div x-show="!tagihanLoading && tagihanItems.length === 0" class="text-emerald-700 dark:text-emerald-400 font-medium">
+                        Tidak ada tagihan aktif / tertunggak untuk siswa ini.
+                    </div>
+
+                    <div x-show="!tagihanLoading && tagihanItems.length > 0" class="space-y-1.5 max-h-36 overflow-y-auto pr-1">
+                        <template x-for="item in tagihanItems" :key="item.id">
+                            <label 
+                                class="flex items-center justify-between gap-3 p-2.5 rounded-xl border cursor-pointer transition-all"
+                                :class="selectedTagihanIds.includes(String(item.id)) ? 'bg-blue-600/5 dark:bg-blue-900/30 border-blue-500 dark:border-blue-500' : 'bg-white dark:bg-slate-800 border-gray-200 dark:border-slate-700 hover:border-blue-300'"
+                            >
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <input 
+                                        type="checkbox" 
+                                        name="tagihan_ids[]"
+                                        :value="String(item.id)" 
+                                        x-model="selectedTagihanIds" 
+                                        @change="recalcNominal()"
+                                        class="w-4 h-4 text-blue-600 rounded border-gray-300 focus:ring-blue-500 shrink-0"
+                                    >
+                                    <div class="min-w-0">
+                                        <div class="font-bold text-gray-800 dark:text-slate-100 truncate" x-text="item.nama_pos"></div>
+                                        <div class="text-[10px] text-gray-400 dark:text-slate-400">
+                                            Jatuh tempo: <span x-text="item.jatuh_tempo"></span> &bull; <span x-text="item.status"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <span class="font-mono font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap" x-text="item.sisa_rp"></span>
+                            </label>
+                        </template>
                     </div>
                 </div>
 
@@ -511,7 +822,7 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
                         </label>
                         <div class="relative">
                             <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 font-bold">Rp</span>
-                            <input type="number" name="nominal" required min="1000" placeholder="500000" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-slate-700/50 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs font-mono font-bold focus:ring-2 focus:ring-blue-500">
+                            <input type="number" name="nominal" x-model="nominalInput" required min="1000" placeholder="500000" class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-gray-50 dark:bg-slate-700/50 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs font-mono font-bold focus:ring-2 focus:ring-blue-500">
                         </div>
                     </div>
 
@@ -529,7 +840,23 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
                     <label class="block font-semibold text-gray-700 dark:text-slate-300 mb-1.5">
                         Foto Bukti Transfer / Struk ATM (JPG/PNG/PDF)
                     </label>
-                    <input type="file" name="bukti_transfer" accept="image/*,application/pdf" class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-700/50 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-300 text-xs">
+                    <input 
+                        type="file" 
+                        name="bukti_transfer" 
+                        accept="image/*,application/pdf" 
+                        @change="hasFile = $event.target.files.length > 0"
+                        class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-700/50 border-gray-200 dark:border-slate-700 text-gray-700 dark:text-slate-300 text-xs"
+                    >
+                    <!-- Progress Bar Upload -->
+                    <div x-show="isSubmitting && hasFile" x-cloak class="mt-2 space-y-1">
+                        <div class="flex items-center justify-between text-[11px] font-semibold text-blue-600 dark:text-blue-400">
+                            <span>Mengunggah bukti transfer...</span>
+                            <span x-text="uploadProgress + '%'"></span>
+                        </div>
+                        <div class="w-full h-2 bg-gray-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-blue-600 transition-all duration-150 rounded-full" :style="'width: ' + uploadProgress + '%'"></div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Catatan -->
@@ -538,14 +865,6 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
                         Catatan Tambahan (Opsional)
                     </label>
                     <textarea name="catatan" rows="2" placeholder="Catatan pembayaran, nomor referensi mutasi bank, dll." class="w-full px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-700/50 border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs"></textarea>
-                </div>
-
-                <!-- Opsi Langsung Verifikasi -->
-                <div class="p-3.5 rounded-2xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 flex items-center gap-3">
-                    <input type="checkbox" id="langsung_verifikasi" name="langsung_verifikasi" value="1" checked class="w-4 h-4 text-emerald-600 rounded focus:ring-emerald-500">
-                    <label for="langsung_verifikasi" class="text-xs text-emerald-900 dark:text-emerald-300 font-semibold cursor-pointer">
-                        Langsung verifikasi & lunaskan tagihan siswa (Terbitkan Kuitansi Otomatis)
-                    </label>
                 </div>
 
                 <!-- Footer Modal -->
@@ -561,7 +880,7 @@ Pencocokan mutasi dan verifikasi bukti transfer/Virtual Account dari orang tua s
                     >
                         <i x-show="!isSubmitting" class="ph ph-floppy-disk text-base text-white"></i>
                         <i x-show="isSubmitting" class="ph ph-spinner animate-spin text-base text-white" style="display: none;"></i>
-                        <span x-text="isSubmitting ? 'Menyimpan...' : 'Simpan Pembayaran'">Simpan Pembayaran</span>
+                        <span x-text="isSubmitting ? (hasFile && uploadProgress < 100 ? 'Mengunggah ' + uploadProgress + '%...' : 'Menyimpan...') : 'Simpan Pembayaran'">Simpan Pembayaran</span>
                     </button>
                 </div>
             </form>

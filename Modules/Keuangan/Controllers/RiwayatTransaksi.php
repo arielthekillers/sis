@@ -16,14 +16,17 @@ class RiwayatTransaksi extends BaseController
 
     public function index()
     {
-        $bulan = $this->request->getGet('bulan') ?? date('m');
-        $tahun = $this->request->getGet('tahun') ?? date('Y');
+        $bulan = str_pad((string)($this->request->getGet('bulan') ?? date('m')), 2, '0', STR_PAD_LEFT);
+        $tahun = (int)($this->request->getGet('tahun') ?? date('Y'));
+
+        $startDate = sprintf('%04d-%02d-01 00:00:00', $tahun, (int)$bulan);
+        $endDate   = date('Y-m-t 23:59:59', strtotime($startDate));
 
         $riwayat = $this->pembayaranModel
             ->select('keu_pembayaran.*, siswa.nama_lengkap, siswa.nis')
             ->join('siswa', 'siswa.id = keu_pembayaran.siswa_id')
-            ->where('MONTH(keu_pembayaran.tanggal_bayar)', $bulan)
-            ->where('YEAR(keu_pembayaran.tanggal_bayar)', $tahun)
+            ->where('keu_pembayaran.tanggal_bayar >=', $startDate)
+            ->where('keu_pembayaran.tanggal_bayar <=', $endDate)
             ->orderBy('keu_pembayaran.tanggal_bayar', 'DESC')
             ->paginate(10, 'transaksi');
 

@@ -60,7 +60,7 @@ Manajemen data referensi mata pelajaran yang diajarkan di sekolah.
                             <span class="text-sm text-gray-500 dark:text-slate-400"><?= esc($m['kelompok'] ?: '-') ?></span>
                         </td>
                         <td class="px-6 py-4 text-right">
-                            <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="flex items-center justify-end gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                                 <button @click="$dispatch('edit-modal', {id: '<?= $m['id'] ?>', kode_mapel: '<?= esc($m['kode_mapel']) ?>', nama_mapel: '<?= esc($m['nama_mapel']) ?>', kelompok: '<?= esc($m['kelompok']) ?>'})" class="p-1.5 text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 rounded-lg transition-colors" title="Edit">
                                     <i class="ph ph-pencil-simple text-lg"></i>
                                 </button>

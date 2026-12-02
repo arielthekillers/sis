@@ -157,6 +157,9 @@ class Kasir extends BaseController
         $prefix = app_setting('receipt_prefix', 'KW');
         $noKwitansi = $prefix . '-' . date('Ymd-His') . '-' . rand(100, 999);
 
+        $db = \Config\Database::connect();
+        $db->transStart();
+
         // 2. Catat Transaksi Deposit Jika Ada
         if ($depositTerpakai > 0) {
             $this->depositHistoryModel->insert([
@@ -219,6 +222,11 @@ class Kasir extends BaseController
             ]);
         }
 
+        $db->transComplete();
+        if ($db->transStatus() === false) {
+            return redirect()->back()->with('error', 'Terjadi kesalahan database saat memproses pembayaran. Transaksi dibatalkan secara aman.');
+        }
+
         return redirect()->to('keuangan/kasir/cetak/' . $pembayaranId)->with('success', 'Pembayaran berhasil diproses dengan Kuitansi ' . $noKwitansi . '.' . $pesanKembalian);
     }
 
@@ -264,6 +272,9 @@ class Kasir extends BaseController
         $siswa = $this->siswaModel->find($siswaId);
         $saldoSiswa = $siswa['saldo_deposit'] ?? 0;
 
+        $db = \Config\Database::connect();
+        $db->transStart();
+
         // 1. Rollback Tagihan
         $details = $this->pembayaranDetailModel->where('pembayaran_id', $id)->findAll();
         foreach ($details as $d) {
@@ -306,9 +317,23 @@ class Kasir extends BaseController
         // Update Saldo Akhir Siswa
         $this->siswaModel->update($siswaId, ['saldo_deposit' => $saldoSiswa]);
 
-        // 3. Hapus Kuitansi dan Detail
+        // 3. Rollback status konfirmasi pembayaran bank (jika kuitansi berasal dari verifikasi transfer)
+        $konfirmasiModel = new \Modules\Keuangan\Models\KonfirmasiPembayaranModel();
+        $konfirmasiModel->where('pembayaran_id', $id)->set([
+            'status'        => 'pending',
+            'verified_by'   => null,
+            'verified_at'   => null,
+            'pembayaran_id' => null,
+        ])->update();
+
+        // 4. Hapus Kuitansi dan Detail
         $this->pembayaranDetailModel->where('pembayaran_id', $id)->delete();
         $this->pembayaranModel->delete($id);
+
+        $db->transComplete();
+        if ($db->transStatus() === false) {
+            return redirect()->back()->with('error', 'Gagal membatalkan kuitansi karena kesalahan database.');
+        }
 
         return redirect()->to('keuangan/kasir')->with('success', 'Kuitansi ' . $noKwitansi . ' berhasil dibatalkan. Data tagihan dan deposit telah di-rollback dengan aman.');
     }

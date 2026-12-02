@@ -16,10 +16,38 @@ class Siswa extends BaseController
 
     public function index()
     {
+        $q             = trim((string)$this->request->getGet('q'));
+        $filterStatus  = (string)$this->request->getGet('status');
+        $filterProgram = (string)$this->request->getGet('program');
+
+        $builder = $this->siswaModel;
+
+        if ($q !== '') {
+            $builder->groupStart()
+                ->like('nama_lengkap', $q)
+                ->orLike('nama_panggilan', $q)
+                ->orLike('nis', $q)
+                ->orLike('nisn', $q)
+                ->orLike('nama_ayah', $q)
+                ->orLike('nama_ibu', $q)
+                ->groupEnd();
+        }
+
+        if ($filterStatus !== '') {
+            $builder->where('status_siswa', $filterStatus);
+        }
+
+        if ($filterProgram !== '') {
+            $builder->where('program', $filterProgram);
+        }
+
         $data = [
-            'title' => 'Data Siswa',
-            'siswa' => $this->siswaModel->orderBy('nama_lengkap', 'ASC')->paginate(10, 'siswa'),
-            'pager' => $this->siswaModel->pager
+            'title'         => 'Data Siswa',
+            'siswa'         => $builder->orderBy('nama_lengkap', 'ASC')->paginate(10, 'siswa'),
+            'pager'         => $this->siswaModel->pager,
+            'q'             => $q,
+            'filterStatus'  => $filterStatus,
+            'filterProgram' => $filterProgram,
         ];
         return view('Modules\CivitasAkademika\Views\siswa\index', $data);
     }

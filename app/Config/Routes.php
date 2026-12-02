@@ -137,6 +137,8 @@ $routes->group('keuangan', ['namespace' => 'Modules\Keuangan\Controllers', 'filt
 
     // Konfirmasi Pembayaran Bank
     $routes->get('konfirmasi-pembayaran', 'KonfirmasiPembayaran::index');
+    $routes->get('konfirmasi-pembayaran/export-csv', 'KonfirmasiPembayaran::exportCsv');
+    $routes->get('konfirmasi-pembayaran/tagihan-siswa/(:num)', 'KonfirmasiPembayaran::getTagihanSiswaAjax/$1');
     $routes->get('konfirmasi-pembayaran/verifikasi/(:num)', 'KonfirmasiPembayaran::verifikasi/$1');
     $routes->post('konfirmasi-pembayaran/tolak/(:num)', 'KonfirmasiPembayaran::tolak/$1');
     $routes->post('konfirmasi-pembayaran/store', 'KonfirmasiPembayaran::storeAdmin');
@@ -147,6 +149,7 @@ $routes->group('keuangan', ['namespace' => 'Modules\Keuangan\Controllers', 'filt
     
     // Buku Kas
     $routes->get('buku-kas', 'BukuKas::index');
+    $routes->get('buku-kas/export-csv', 'BukuKas::exportCsv');
 
     // Pengeluaran Kas
     $routes->get('pengeluaran', 'PengeluaranKas::index');
@@ -203,9 +206,6 @@ $routes->group('wali-murid', ['namespace' => 'Modules\WaliMurid\Controllers', 'f
     $routes->get('perkembangan', 'WaliMurid::perkembangan');
     $routes->get('keuangan', 'WaliMurid::keuangan');
     $routes->post('konfirmasi-bayar', 'WaliMurid::submitKonfirmasi');
-    $routes->post('bayar-xendit', 'WaliMurid::bayarXendit');
-    $routes->get('pembayaran-sukses', 'WaliMurid::pembayaranSukses');
-    $routes->get('pembayaran-batal', 'WaliMurid::pembayaranBatal');
     $routes->get('cctv', 'WaliMurid::cctv');
     $routes->get('profil', 'WaliMurid::profil');
     $routes->post('update-password', 'WaliMurid::updatePassword');
@@ -219,10 +219,5 @@ $routes->group('profil', ['namespace' => 'App\Controllers', 'filter' => 'session
     $routes->post('update-akun', 'Profil::updateAkun');
     $routes->post('update-password', 'Profil::updatePassword');
 });
-
-// --------------------------------------------------------------------
-// Public Webhook API (Exempted from CSRF & Session Auth)
-// --------------------------------------------------------------------
-$routes->post('api/xendit/webhook', '\Modules\Keuangan\Controllers\XenditWebhook::index');
 
 service('auth')->routes($routes);

@@ -75,7 +75,8 @@ class WaliMurid extends BaseController
                         'jenis_kelamin'  => $firstSiswa['jenis_kelamin'],
                         'foto'           => $firstSiswa['foto'],
                         'status_siswa'   => $firstSiswa['status_siswa'],
-                        'program'        => $firstSiswa['program'] ?? 'Fullday'
+                        'program'        => $firstSiswa['program'] ?? 'Fullday',
+                        'saldo_deposit'  => $firstSiswa['saldo_deposit'] ?? 0,
                     ]];
                 }
             }
@@ -301,8 +302,10 @@ class WaliMurid extends BaseController
         }
 
         $konfirmasiModel = new KonfirmasiPembayaranModel();
+        $depositHistoryModel = new \Modules\Keuangan\Models\DepositHistoryModel();
         $anakList = $prep['anakList'];
         $totalTagihanKeluarga = 0;
+        $totalDepositKeluarga = 0;
         $allUnpaidTagihan = [];
 
         foreach ($anakList as &$anak) {
@@ -331,6 +334,17 @@ class WaliMurid extends BaseController
                 ->orderBy('keu_konfirmasi_pembayaran.id', 'DESC')
                 ->findAll();
 
+            // Riwayat Mutasi Saldo Deposit
+            $anak['deposit_history'] = $depositHistoryModel
+                ->where('siswa_id', $anak['siswa_id'])
+                ->orderBy('created_at', 'DESC')
+                ->orderBy('id', 'DESC')
+                ->limit(15)
+                ->findAll();
+
+            $anak['saldo_deposit'] = (float)($anak['saldo_deposit'] ?? 0);
+            $totalDepositKeluarga += $anak['saldo_deposit'];
+
             $sisa = 0;
             foreach ($anak['tagihan'] as $t) {
                 $sisaTagihan = ($t['nominal_tagihan'] - $t['nominal_dibayar']);
@@ -355,7 +369,7 @@ class WaliMurid extends BaseController
                 'tipe'        => 'Transfer Bank',
                 'nomor'       => '1681099081202601',
                 'atas_nama'   => 'Rumah Sahabat Keluarga',
-                'logo'        => base_url('img/bank/bca.svg'),
+                'logo'        => base_url('web/img/Bank_BCA_logo.png'),
                 'bg_gradient' => 'from-blue-600 to-indigo-800',
                 'badge'       => 'Transfer Bank',
                 'badge_class' => 'bg-blue-400/20 text-blue-100 border border-blue-300/30'
@@ -366,7 +380,7 @@ class WaliMurid extends BaseController
                 'tipe'        => 'BRIVA (Virtual Account)',
                 'nomor'       => '9991099081202601',
                 'atas_nama'   => 'BRIVA RSK Apps',
-                'logo'        => base_url('img/bank/bri.svg'),
+                'logo'        => base_url('web/img/Bank_BRI_logo.png'),
                 'bg_gradient' => 'from-sky-700 to-blue-900',
                 'badge'       => 'Virtual Account (BRIVA)',
                 'badge_class' => 'bg-sky-400/20 text-sky-100 border border-sky-300/30'
@@ -377,7 +391,7 @@ class WaliMurid extends BaseController
                 'tipe'        => 'Transfer Bank',
                 'nomor'       => '8888699081202601',
                 'atas_nama'   => 'Rumah Sahabat Keluarga',
-                'logo'        => base_url('img/bank/mandiri.svg'),
+                'logo'        => base_url('web/img/Bank_Mandiri_logo.png'),
                 'bg_gradient' => 'from-amber-600 to-blue-950',
                 'badge'       => 'Transfer Bank',
                 'badge_class' => 'bg-amber-400/20 text-amber-100 border border-amber-300/30'
@@ -388,6 +402,7 @@ class WaliMurid extends BaseController
             'title'                => 'Informasi Keuangan & Tagihan Sekolah',
             'anakList'             => $anakList,
             'totalTagihanKeluarga' => $totalTagihanKeluarga,
+            'totalDepositKeluarga' => $totalDepositKeluarga,
             'allUnpaidTagihan'     => $allUnpaidTagihan,
             'bankAccounts'         => $bankAccounts,
         ]);
@@ -416,14 +431,21 @@ class WaliMurid extends BaseController
 
         if (!$this->validate($rules)) {
             $errorMsg = $this->validator->getErrors();
-            $firstError = reset($errorMsg);
-            return redirect()->back()->withInput()->with('error', $firstError ?: 'Data konfirmasi pembayaran tidak valid.');
+            $firstError = reset($errorMsg) ?: 'Data konfirmasi pembayaran tidak valid.';
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['status' => 'error', 'message' => $firstError, 'csrf_hash' => csrf_hash()]);
+            }
+            return redirect()->back()->withInput()->with('error', $firstError);
         }
 
         $siswaId = (int)$this->request->getPost('siswa_id');
         $allowedSiswaIds = array_column($prep['anakList'], 'siswa_id');
         if (!in_array($siswaId, array_map('intval', $allowedSiswaIds), true)) {
-            return redirect()->back()->with('error', 'Anda tidak memiliki hak untuk mengonfirmasi pembayaran siswa ini.');
+            $msg = 'Anda tidak memiliki hak untuk mengonfirmasi pembayaran siswa ini.';
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['status' => 'error', 'message' => $msg, 'csrf_hash' => csrf_hash()]);
+            }
+            return redirect()->back()->with('error', $msg);
         }
 
         $bankTujuan = $this->request->getPost('bank_tujuan');
@@ -432,6 +454,9 @@ class WaliMurid extends BaseController
         $nominal    = (float)$rawNominal;
 
         if ($nominal <= 0) {
+            if ($this->request->isAJAX()) {
+                return $this->response->setJSON(['status' => 'error', 'message' => 'Nominal transfer harus lebih dari 0.', 'csrf_hash' => csrf_hash()]);
+            }
             return redirect()->back()->withInput()->with('error', 'Nominal transfer harus lebih dari 0.');
         }
 
@@ -483,7 +508,17 @@ class WaliMurid extends BaseController
             'submitted_by'          => auth()->id(),
         ]);
 
-        return redirect()->to('wali-murid/keuangan')->with('success', 'Konfirmasi pembayaran (' . $kodeKonfirmasi . ') berhasil dikirim! Tim keuangan sekolah akan segera memeriksa dan memverifikasi dana Anda.');
+        $successMsg = 'Konfirmasi pembayaran (' . $kodeKonfirmasi . ') berhasil dikirim! Tim keuangan sekolah akan segera memeriksa dan memverifikasi dana Anda.';
+        if ($this->request->isAJAX()) {
+            return $this->response->setJSON([
+                'status'    => 'success',
+                'message'   => $successMsg,
+                'kode'      => $kodeKonfirmasi,
+                'csrf_hash' => csrf_hash(),
+            ]);
+        }
+
+        return redirect()->to('wali-murid/keuangan')->with('success', $successMsg);
     }
 
     /**

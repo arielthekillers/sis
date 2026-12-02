@@ -16,9 +16,12 @@ Rekapitulasi komprehensif arus kas masuk (pembayaran siswa) dan arus kas keluar 
 <?= $this->endSection() ?>
 
 <?= $this->section('page_actions') ?>
-<div class="flex items-center gap-2 print-hide">
+<div class="flex items-center gap-2 print-hide flex-wrap">
     <a href="<?= base_url('keuangan/pengeluaran?bulan='.$bulan_aktif.'&tahun='.$tahun_aktif) ?>" class="bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-700 dark:text-slate-200 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors border border-gray-200 dark:border-slate-700 flex items-center gap-1.5">
         <i class="ph ph-arrow-circle-up-right text-rose-500 text-base"></i> Kelola Pengeluaran
+    </a>
+    <a href="<?= base_url('keuangan/buku-kas/export-csv?bulan='.$bulan_aktif.'&tahun='.$tahun_aktif) ?>" class="bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:hover:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 px-4 py-2.5 rounded-xl text-sm font-medium transition-colors border border-emerald-200 dark:border-emerald-800 flex items-center gap-1.5">
+        <i class="ph ph-file-xls text-base"></i> Export Excel
     </a>
     <button onclick="window.print()" class="bg-blue-600 text-white px-5 py-2.5 rounded-xl text-sm font-medium hover:bg-blue-700 transition-all shadow-lg shadow-blue-500/25 flex items-center gap-2">
         <i class="ph ph-printer text-lg"></i> Cetak Laporan Resmi

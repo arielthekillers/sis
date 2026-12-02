@@ -25,7 +25,57 @@ Manajemen data induk seluruh peserta didik (Master Siswa).
 <?= $this->section('content') ?>
 <div x-data="{ modalOpen: false, editMode: false, form: {id: '', nis: '', nisn: '', nama_lengkap: '', nama_panggilan: '', jenis_kelamin: 'L', tempat_lahir: '', tanggal_lahir: '', agama: '', alamat: '', nama_ayah: '', nama_ibu: '', no_hp_ortu: '', status_siswa: 'Aktif', program: 'Reguler', is_active: true} }" 
      @open-modal.window="modalOpen = true; editMode = false; form = {id: '', nis: '', nisn: '', nama_lengkap: '', nama_panggilan: '', jenis_kelamin: 'L', tempat_lahir: '', tanggal_lahir: '', agama: '', alamat: '', nama_ayah: '', nama_ibu: '', no_hp_ortu: '', status_siswa: 'Aktif', program: 'Reguler', is_active: true};" 
-     @edit-modal.window="modalOpen = true; editMode = true; form = $event.detail; form.program = form.program || 'Reguler'; form.is_active = (form.is_active == 1 || form.is_active == true);">
+     @edit-modal.window="modalOpen = true; editMode = true; form = $event.detail; form.program = form.program || 'Reguler'; form.is_active = (form.is_active == 1 || form.is_active == true);"
+     class="space-y-4">
+
+    <!-- Filter & Pencarian -->
+    <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800 p-4">
+        <form method="GET" action="<?= base_url('civitas-akademika/siswa') ?>" class="flex flex-col sm:flex-row flex-wrap items-center gap-2.5">
+            <div class="relative flex-1 min-w-[220px] w-full sm:w-auto">
+                <i class="ph ph-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-base"></i>
+                <input
+                    type="text"
+                    name="q"
+                    value="<?= esc($q ?? '') ?>"
+                    placeholder="Cari nama siswa, panggilan, NIS, NISN, atau nama orang tua..."
+                    class="w-full pl-10 pr-4 py-2 rounded-xl bg-gray-50 dark:bg-slate-700/50 border border-gray-200 dark:border-slate-700 text-gray-900 dark:text-white text-xs font-medium focus:bg-white dark:focus:bg-slate-800 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition-all"
+                >
+            </div>
+
+            <select
+                name="status"
+                onchange="this.form.submit()"
+                class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-700/50 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-200 text-xs font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+            >
+                <option value="">Semua Status</option>
+                <option value="Aktif" <?= ($filterStatus ?? '') === 'Aktif' ? 'selected' : '' ?>>Aktif</option>
+                <option value="Lulus" <?= ($filterStatus ?? '') === 'Lulus' ? 'selected' : '' ?>>Lulus</option>
+                <option value="Pindah" <?= ($filterStatus ?? '') === 'Pindah' ? 'selected' : '' ?>>Pindah</option>
+                <option value="Drop Out" <?= ($filterStatus ?? '') === 'Drop Out' ? 'selected' : '' ?>>Drop Out</option>
+            </select>
+
+            <select
+                name="program"
+                onchange="this.form.submit()"
+                class="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-gray-50 dark:bg-slate-700/50 border border-gray-200 dark:border-slate-700 text-gray-800 dark:text-slate-200 text-xs font-semibold focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none"
+            >
+                <option value="">Semua Program</option>
+                <option value="Reguler" <?= ($filterProgram ?? '') === 'Reguler' ? 'selected' : '' ?>>Reguler</option>
+                <option value="Fullday" <?= ($filterProgram ?? '') === 'Fullday' ? 'selected' : '' ?>>Fullday</option>
+            </select>
+
+            <button type="submit" class="w-full sm:w-auto px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors shadow-sm flex items-center justify-center gap-1.5">
+                <i class="ph ph-magnifying-glass text-sm"></i>
+                <span>Cari</span>
+            </button>
+
+            <?php if (!empty($q) || !empty($filterStatus) || !empty($filterProgram)): ?>
+                <a href="<?= base_url('civitas-akademika/siswa') ?>" class="text-xs font-semibold text-rose-500 hover:underline px-2">
+                    Reset
+                </a>
+            <?php endif; ?>
+        </form>
+    </div>
     
     <!-- Tabel Data -->
     <div class="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-gray-100 dark:border-slate-800 overflow-hidden">
@@ -93,7 +143,7 @@ Manajemen data induk seluruh peserta didik (Master Siswa).
                             </span>
                         </td>
                         <td class="px-6 py-4 text-right">
-                            <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="flex items-center justify-end gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                                 <?php
                                     $modalData = [
                                         'id' => $s['id'],

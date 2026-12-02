@@ -51,9 +51,9 @@ class KonfirmasiPembayaranModel extends Model
     ];
 
     /**
-     * Dapatkan data konfirmasi lengkap dengan detail siswa, kelas, dan tagihan
+     * Bangun query konfirmasi lengkap dengan detail siswa, kelas, dan tagihan
      */
-    public function getWithRelations($filterBank = null, $filterStatus = null, $keyword = null)
+    public function buildFilteredQuery($filterBank = null, $filterStatus = null, $keyword = null, $filterBulan = null, $filterTahun = null)
     {
         $builder = $this->select('
             keu_konfirmasi_pembayaran.*,
@@ -80,6 +80,18 @@ class KonfirmasiPembayaranModel extends Model
             $builder->where('keu_konfirmasi_pembayaran.status', $filterStatus);
         }
 
+        if (!empty($filterBulan) && $filterBulan !== 'all' && !empty($filterTahun) && $filterTahun !== 'all') {
+            $startDate = sprintf('%04d-%02d-01', (int)$filterTahun, (int)$filterBulan);
+            $endDate   = date('Y-m-t', strtotime($startDate));
+            $builder->where('keu_konfirmasi_pembayaran.tanggal_transfer >=', $startDate)
+                    ->where('keu_konfirmasi_pembayaran.tanggal_transfer <=', $endDate);
+        } elseif (!empty($filterTahun) && $filterTahun !== 'all') {
+            $builder->where('keu_konfirmasi_pembayaran.tanggal_transfer >=', sprintf('%04d-01-01', (int)$filterTahun))
+                    ->where('keu_konfirmasi_pembayaran.tanggal_transfer <=', sprintf('%04d-12-31', (int)$filterTahun));
+        } elseif (!empty($filterBulan) && $filterBulan !== 'all') {
+            $builder->where('MONTH(keu_konfirmasi_pembayaran.tanggal_transfer)', (int)$filterBulan);
+        }
+
         if (!empty($keyword)) {
             $builder->groupStart()
                 ->like('keu_konfirmasi_pembayaran.kode_konfirmasi', $keyword)
@@ -90,7 +102,15 @@ class KonfirmasiPembayaranModel extends Model
         }
 
         return $builder->groupBy('keu_konfirmasi_pembayaran.id')
-            ->orderBy('keu_konfirmasi_pembayaran.created_at', 'DESC')
-            ->findAll();
+            ->orderBy('keu_konfirmasi_pembayaran.tanggal_transfer', 'DESC')
+            ->orderBy('keu_konfirmasi_pembayaran.id', 'DESC');
+    }
+
+    /**
+     * Dapatkan data konfirmasi lengkap (tanpa paginasi, misal untuk export)
+     */
+    public function getWithRelations($filterBank = null, $filterStatus = null, $keyword = null, $filterBulan = null, $filterTahun = null)
+    {
+        return $this->buildFilteredQuery($filterBank, $filterStatus, $keyword, $filterBulan, $filterTahun)->findAll();
     }
 }

@@ -79,7 +79,7 @@ Mengelola komponen tarif yang akan dibebankan kepada siswa (contoh: SPP, Uang Ge
                             <?php endif; ?>
                         </td>
                         <td class="px-6 py-4 text-right">
-                            <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="flex items-center justify-end gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                                 <?php
                                     $modalData = [
                                         'id' => $j['id'],

@@ -66,7 +66,7 @@ Atur nominal spesifik untuk siswa <strong><?= esc($siswa['nama_lengkap']) ?></st
                         <span class="text-sm font-mono font-bold text-gray-900 dark:text-white"><?= rupiah($s['nominal']) ?></span>
                     </td>
                     <td class="px-6 py-4 text-right">
-                        <div class="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div class="flex items-center justify-end gap-2 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                             <button onclick="confirmAction('Hapus dari Keranjang?', 'Siswa tidak akan ditagih lagi untuk komponen ini!', 'Ya, Hapus', () => { window.location.href='<?= base_url('keuangan/setup-tarif/delete/'.$s['id']) ?>' })" class="p-1.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 rounded-lg transition-colors" title="Hapus">
                                 <i class="ph ph-trash text-lg"></i>
                             </button>

@@ -87,7 +87,7 @@ Manajemen data pendidik dan tenaga kependidikan di sekolah.
                             <span class="text-sm text-gray-700 dark:text-slate-300 font-mono"><?= esc($g['nip'] ?: '-') ?></span>
                         </td>
                         <td class="px-6 py-4 text-right">
-                            <div class="flex items-center justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <div class="flex items-center justify-end gap-1.5 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 transition-opacity">
                                 <a href="<?= base_url('civitas-akademika/guru-staf/profil/' . $g['id']) ?>" class="p-1.5 text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 rounded-lg transition-colors" title="Lihat Profil & Kelola Akun">
                                     <i class="ph ph-user-circle text-lg"></i>
                                 </a>

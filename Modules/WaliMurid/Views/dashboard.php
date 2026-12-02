@@ -156,8 +156,8 @@ Pantau tumbuh kembang, aktivitas belajar, dan administrasi sekolah ananda secara
         </div>
     </div>
 
-    <!-- 4 Quick Stats Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+    <!-- 5 Quick Stats Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
         <!-- Stat 1: Rombel -->
         <div class="bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-800 flex items-center gap-3">
             <div class="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-900/30 text-blue-600 dark:text-blue-400 flex items-center justify-center text-xl shrink-0">
@@ -206,6 +206,19 @@ Pantau tumbuh kembang, aktivitas belajar, dan administrasi sekolah ananda secara
                 <p class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Kewajiban Tagihan</p>
                 <p class="text-sm md:text-base font-bold <?= ($activeAnak['sisa_tagihan'] ?? 0) <= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400' ?> truncate">
                     <?= ($activeAnak['sisa_tagihan'] ?? 0) <= 0 ? 'Semua Lunas' : rupiah($activeAnak['sisa_tagihan']) ?>
+                </p>
+            </div>
+        </a>
+
+        <!-- Stat 5: Saldo Deposit -->
+        <a href="<?= base_url('wali-murid/keuangan?anak_id=' . $activeAnakId) ?>" class="col-span-2 md:col-span-1 bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border border-gray-100 dark:border-slate-800 flex items-center gap-3 hover:border-teal-300 transition-colors group">
+            <div class="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 flex items-center justify-center text-xl shrink-0 group-hover:scale-105 transition-transform">
+                <i class="ph ph-piggy-bank"></i>
+            </div>
+            <div class="min-w-0">
+                <p class="text-[11px] font-semibold text-gray-400 uppercase tracking-wider">Saldo Deposit</p>
+                <p class="text-sm md:text-base font-bold text-teal-600 dark:text-teal-400 truncate">
+                    <?= rupiah($activeAnak['saldo_deposit'] ?? 0) ?>
                 </p>
             </div>
         </a>

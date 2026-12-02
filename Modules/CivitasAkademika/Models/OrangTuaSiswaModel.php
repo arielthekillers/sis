@@ -28,7 +28,7 @@ class OrangTuaSiswaModel extends Model
      */
     public function getAnakByUserId(int $userId)
     {
-        return $this->select('orang_tua_siswa.*, siswa.nis, siswa.nisn, siswa.nama_lengkap, siswa.nama_panggilan, siswa.jenis_kelamin, siswa.foto, siswa.status_siswa, siswa.program')
+        return $this->select('orang_tua_siswa.*, siswa.nis, siswa.nisn, siswa.nama_lengkap, siswa.nama_panggilan, siswa.jenis_kelamin, siswa.foto, siswa.status_siswa, siswa.program, siswa.saldo_deposit')
             ->join('siswa', 'siswa.id = orang_tua_siswa.siswa_id')
             ->where('orang_tua_siswa.user_id', $userId)
             ->where('siswa.deleted_at IS NULL')
